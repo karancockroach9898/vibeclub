@@ -34,7 +34,7 @@ function AppRoutes() {
     <div className="min-h-[100dvh] bg-canvas text-ink">
       <Navbar />
       <CommandPalette />
-      <main className="mobile-nav-space min-h-[100dvh] md:pb-6 md:pl-[240px]">
+      <main className="mobile-nav-space min-h-[100dvh] md:pb-6 md:pl-[248px]">
         <Routes>
           <Route path="/" element={user ? <Navigate to="/explore" replace /> : <LandingPage />} />
           <Route path="/explore" element={<ExplorePage />} />

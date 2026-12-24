@@ -226,17 +226,30 @@ export default function ArticlesPage() {
       </div>
 
       {error && (
-        <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
         </div>
       )}
 
       {loading ? (
         <div className="mt-5 space-y-4"><Skeleton className="h-[420px] rounded-2xl" /><Skeleton className="h-64 rounded-2xl" /></div>
+      ) : error && articles.length === 0 ? (
+        <div className="mt-5 rounded-2xl border border-line bg-surface px-6 py-12 text-center shadow-card">
+          <h2 className="text-lg font-bold text-ink">The articles couldn’t load</h2>
+          <p className="mt-2 text-sm text-muted">Check your connection and try again.</p>
+          <button type="button" onClick={() => fetchArticles(false)} className="mt-5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover">Try again</button>
+        </div>
       ) : visibleArticles.length === 0 ? (
         <div className="mt-5 rounded-2xl border border-line bg-surface px-6 py-14 text-center shadow-card">
-          <div className="text-xl font-bold text-ink">A moment waiting to happen.</div>
-          <p className="mt-3 text-sm text-muted">No stories here yet. Share a lesson from your build.</p>
+          <h2 className="text-xl font-bold text-ink">
+            {savedOnly ? 'No saved articles yet.' : q.trim() || tag.trim() ? 'No notes match your search.' : 'A moment waiting to happen.'}
+          </h2>
+          <p className="mt-3 text-sm text-muted">
+            {savedOnly ? 'Save a story to keep it close.' : q.trim() || tag.trim() ? 'Try another search or clear your filters.' : 'No stories here yet. Share a lesson from your build.'}
+          </p>
+          {(savedOnly || q.trim() || tag.trim()) && (
+            <button type="button" onClick={() => { setQ(''); setTag(''); setSavedOnly(false); }} className="mt-5 rounded-xl border border-line px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface-muted">Clear filters</button>
+          )}
         </div>
       ) : (
         <div className="mt-5 space-y-4">

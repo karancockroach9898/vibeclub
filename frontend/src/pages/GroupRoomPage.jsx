@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Copy, Flag, MessageCircle, Mic, MicOff, MonitorUp, PhoneOff, Radio, Send, Share2, Users, Video, VideoOff, X } from 'lucide-react';
+import { ArrowLeft, Bookmark, Check, Copy, Flag, MessageCircle, Mic, MicOff, MonitorUp, PhoneOff, Radio, Send, Share2, Users, Video, VideoOff, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import JoinGroupModal from '../components/JoinGroupModal';
@@ -9,6 +9,7 @@ import Avatar from '../components/Avatar';
 import ConfirmDialog from '../components/ConfirmDialog';
 import Skeleton from '../components/Skeleton';
 import { useToast } from '../components/Toast';
+import GroupArtwork from '../components/GroupArtwork';
 
 const RTC_CONFIG = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
@@ -82,7 +83,7 @@ function MemberRoster({ group, user, onRemove }) {
 
 export default function GroupRoomPage() {
   const { id } = useParams();
-  const { user, socket, socketConnected } = useAuth();
+  const { user, setUser, socket, socketConnected } = useAuth();
   const navigate = useNavigate();
   const showToast = useToast();
 
@@ -115,6 +116,7 @@ export default function GroupRoomPage() {
   const [reportTarget, setReportTarget] = useState(null);
   const [removeTarget, setRemoveTarget] = useState(null);
   const [removeBusy, setRemoveBusy] = useState(false);
+  const isSaved = Boolean(user?.savedGroups?.some((savedId) => String(savedId?._id || savedId) === String(id)));
 
   const socketRef = useRef(null);
   const chatEndRef = useRef(null);
@@ -748,6 +750,20 @@ export default function GroupRoomPage() {
     }
   }
 
+  async function handleToggleSaved() {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    try {
+      const data = await apiFetch(`/api/users/me/save-group/${id}`, { method: 'POST' });
+      setUser((current) => ({ ...current, ...data }));
+      showToast(isSaved ? 'Group removed from saved.' : 'Group saved.');
+    } catch (err) {
+      setError(err.message || 'Could not update saved groups.');
+    }
+  }
+
   async function handleRequestDecision(membershipId, status) {
     setError('');
     try {
@@ -819,35 +835,42 @@ export default function GroupRoomPage() {
   }
 
   const isAccepted = group.myStatus === 'accepted';
-  const full = group.memberCount >= group.maxMembers;
-  const roomAvatar = { name: group.title, avatarColor: '#1E40AF' };
+  const memberCount = Number(group.memberCount) || 0;
+  const full = memberCount >= group.maxMembers;
+  const roomAvatar = { name: group.title, avatarColor: '#5146E5' };
 
   return (
-    <div className="mx-auto max-w-[1100px] px-3 py-4 sm:px-6 md:py-8">
-      <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-6">
-        <div className="flex flex-wrap items-start gap-3">
-          <Link to="/explore" aria-label="Back to Explore" className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink"><ArrowLeft size={20} strokeWidth={1.75} /></Link>
-          <Avatar user={roomAvatar} size="lg" showRing />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="break-words text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">{group.title}</h1>
-              <span className="vibe-pill rounded-full border px-3 py-1 text-[10px] font-semibold">#{group.vibeTag}</span>
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-              <span>{group.memberCount}/{group.maxMembers} members</span>
-              <span>·</span><span>{group.creatorId?.name || 'Community host'}</span>
-              <span className="rounded-full bg-accent-soft px-2.5 py-1 font-semibold text-accent">{group.creatorId?.roleBadge || 'Builder'} ⇄ {group.stage}</span>
-              <span className={`rounded-full px-2.5 py-1 font-semibold ${group.isOpen ? 'bg-emerald-50 text-emerald-700' : 'bg-canvas text-muted'}`}>{group.isOpen ? 'Open' : 'Closed'}</span>
-            </div>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted">{group.description}</p>
-            <div className="mt-3 flex -space-x-2">
-              {(group.members || []).slice(0, 7).map((member) => <Avatar key={member._id} user={member} size="sm" showOnline />)}
-              {group.memberCount > 7 && <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-canvas text-[10px] font-bold text-muted">+{group.memberCount - 7}</span>}
-            </div>
+    <div className="mx-auto max-w-[1160px] px-3 py-4 sm:px-6 md:py-8">
+      <div className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-card">
+        <div className="relative">
+          <GroupArtwork group={group} className="h-36 sm:h-52" />
+          <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3 sm:p-4">
+            <Link to="/explore" aria-label="Back to Explore" title="Back to Explore" className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/40 bg-white/80 text-[#29264B] shadow-sm backdrop-blur-md transition-colors hover:bg-white"><ArrowLeft size={18} strokeWidth={1.75} /></Link>
+            <span className="rounded-lg border border-white/40 bg-white/80 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#29264B] shadow-sm backdrop-blur-md">
+              {group.vibeTag || 'Builder room'}
+            </span>
           </div>
-          <div className="ml-auto flex items-center gap-1">
+          <span className="absolute bottom-4 left-4 text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: 'var(--art-ink)', opacity: 0.78 }}>{group.stage || 'Building'}</span>
+        </div>
+        <div className="p-4 sm:p-6">
+          <div className="flex flex-wrap items-start gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="break-words text-[26px] font-bold leading-tight tracking-[-0.045em] text-ink sm:text-3xl">{group.title}</h1>
+                <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${group.isOpen && !full ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-canvas text-muted'}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${group.isOpen && !full ? 'bg-active' : 'bg-subtle'}`} />{full ? 'Full' : group.isOpen ? 'Open' : 'Closed'}
+                </span>
+              </div>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{group.description}</p>
+            </div>
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+            {user && (
+              <button type="button" onClick={handleToggleSaved} aria-label={isSaved ? 'Remove group from saved' : 'Save group'} title={isSaved ? 'Remove from saved' : 'Save group'} aria-pressed={isSaved} className={`inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-canvas ${isSaved ? 'text-accent' : 'text-muted hover:text-ink'}`}>
+                <Bookmark size={17} fill={isSaved ? 'currentColor' : 'none'} strokeWidth={1.75} />
+              </button>
+            )}
             <div className="relative">
-              <button type="button" aria-label="Share or invite" onClick={() => setInviteOpen((value) => !value)} className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-accent"><Share2 size={19} /></button>
+              <button type="button" aria-label="Share or invite" title="Share or invite" aria-expanded={inviteOpen} onClick={() => setInviteOpen((value) => !value)} className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-canvas hover:text-accent"><Share2 size={18} strokeWidth={1.75} /></button>
               {inviteOpen && (
                 <div className="absolute right-0 top-11 z-20 w-56 rounded-2xl border border-line bg-surface p-2 shadow-lg">
                   <button onClick={copyGroupLink} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-ink hover:bg-canvas">{copied ? <Check size={17} /> : <Copy size={17} />}{copied ? 'Copied!' : 'Copy Group Link'}</button>
@@ -856,40 +879,58 @@ export default function GroupRoomPage() {
                 </div>
               )}
             </div>
-            {group.isCreator && <button onClick={handleToggleOpen} className="rounded-full border border-line px-3 py-2 text-xs font-semibold text-ink hover:bg-canvas">{group.isOpen ? 'Close' : 'Reopen'}</button>}
-            {user && <button onClick={() => setReportTarget({ type: 'group', id: group._id, label: group.title })} aria-label="Report group" className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-red-500"><Flag size={17} /></button>}
+            {group.isCreator && <button onClick={handleToggleOpen} className="rounded-xl border border-line px-3 py-2.5 text-xs font-semibold text-ink transition-colors hover:bg-canvas">{group.isOpen ? 'Close room' : 'Reopen room'}</button>}
+            {user && <button onClick={() => setReportTarget({ type: 'group', id: group._id, label: group.title })} aria-label="Report group" title="Report group" className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-canvas hover:text-red-500"><Flag size={16} strokeWidth={1.75} /></button>}
+            </div>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Avatar user={group.creatorId} size="sm" showOnline />
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-ink">{group.creatorId?.name || 'Community host'}</p>
+                <p className="mt-0.5 truncate text-[10px] text-muted">{group.creatorId?.roleBadge || 'Builder'} · room host</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-xs font-medium text-ink">{String(memberCount).padStart(2, '0')} / {String(group.maxMembers).padStart(2, '0')} members</span>
+              <div className="flex -space-x-2">
+                {(group.members || []).slice(0, 5).map((member) => <Avatar key={member._id} user={member} size="sm" showOnline />)}
+                {memberCount > 5 && <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-surface bg-canvas text-[10px] font-bold text-muted">+{memberCount - 5}</span>}
+              </div>
+            </div>
           </div>
         </div>
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
       </div>
 
       {!isAccepted ? (
-        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-8 text-center">
-          <h2 className="text-base font-semibold text-slate-900">Members-only room</h2>
-          <p className="mt-1 text-sm text-slate-600">
+        <div className="mt-6 rounded-2xl border border-line bg-surface px-6 py-10 text-center shadow-card sm:px-8">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent"><Users size={19} strokeWidth={1.75} /></div>
+          <h2 className="mt-4 text-base font-semibold text-ink">Join the room to take part</h2>
+          <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted">
             Accepting a join request unlocks live chat and video calls for this group.
           </p>
           <div className="mt-4">
             {!user ? (
               <Link
                 to="/auth"
-                className="inline-block rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white"
+                className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
               >
-                Sign in to request join
+                Sign in to continue
               </Link>
             ) : group.myStatus === 'pending' ? (
-              <span className="inline-block rounded-md bg-amber-50 px-4 py-2 text-sm font-medium text-amber-700">
+              <span className="inline-block rounded-xl bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-700">
                 Join request pending creator approval
               </span>
             ) : group.isOpen && !full ? (
               <button
                 onClick={() => setJoinOpen(true)}
-                className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+                className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
               >
                 Request to Join
               </button>
             ) : (
-              <span className="inline-block rounded-md bg-slate-100 px-4 py-2 text-sm text-slate-500">
+              <span className="inline-block rounded-xl bg-canvas px-4 py-2.5 text-sm text-muted">
                 {full ? 'This group is full' : 'This group is closed'}
               </span>
             )}
