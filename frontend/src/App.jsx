@@ -30,7 +30,7 @@ function AppRoutes() {
     <div className="min-h-[100dvh] bg-canvas text-ink">
       <Navbar />
       <CommandPalette />
-      <main className="min-h-[100dvh] pb-24 md:pb-6 md:pl-[232px]">
+      <main className="mobile-nav-space min-h-[100dvh] md:pb-6 md:pl-[240px]">
         <Routes>
           <Route path="/" element={<ExplorePage />} />
           <Route path="/auth" element={<AuthPage />} />

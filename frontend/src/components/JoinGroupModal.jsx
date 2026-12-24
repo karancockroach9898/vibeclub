@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { useToast } from './Toast';
 
@@ -36,9 +37,13 @@ export default function JoinGroupModal({ group, onClose, onJoined }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
-      <div className="w-full max-w-md rounded-t-2xl border border-line bg-surface p-5 pb-safe sm:rounded-2xl">
-        <h2 className="text-lg font-semibold text-ink">Request to join</h2>
+      <div className="w-full max-w-md rounded-t-3xl border border-line bg-surface p-5 pb-safe shadow-2xl sm:rounded-3xl">
+        <div className="flex items-start justify-between gap-3">
+          <div><h2 className="text-lg font-extrabold text-ink">Say hello</h2>
         <p className="mt-1 text-sm text-muted">{group.title}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close join request" className="rounded-full p-2 text-muted hover:bg-canvas"><X size={19} /></button>
+        </div>
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-muted">
@@ -50,7 +55,7 @@ export default function JoinGroupModal({ group, onClose, onJoined }) {
               value={introNote}
               onChange={(e) => setIntroNote(e.target.value)}
               placeholder="e.g., Full-stack dev shipping AI tools, can own the MVP backend."
-              className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+              className="w-full rounded-2xl border border-line bg-canvas px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               autoFocus
             />
           </div>
@@ -59,14 +64,14 @@ export default function JoinGroupModal({ group, onClose, onJoined }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-line bg-canvas px-3 py-1.5 text-sm text-muted hover:text-ink"
+              className="rounded-full border border-line bg-canvas px-4 py-2 text-sm font-medium text-muted hover:text-ink"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-accent px-3.5 py-1.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+              className="rounded-full bg-accent px-5 py-2 text-sm font-bold text-white hover:bg-accent-hover disabled:opacity-50"
             >
               {submitting ? 'Sending...' : 'Send request'}
             </button>

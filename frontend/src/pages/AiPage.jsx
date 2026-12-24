@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import Skeleton from '../components/Skeleton';
@@ -43,16 +44,17 @@ export default function AiPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 text-center">
-        <div className="rounded-xl border border-line bg-surface p-8">
-          <h1 className="text-xl font-bold text-ink">AI Co-Pilot</h1>
+        <div className="rounded-2xl border border-line bg-surface p-8 shadow-card">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent"><Sparkles size={23} /></div>
+          <h1 className="mt-4 text-xl font-extrabold text-ink">Meet your AI Co-Pilot</h1>
           <p className="mt-2 text-sm text-muted">
             Sign in to match with open startup groups or generate a 3-step MVP plan.
           </p>
           <Link
             to="/auth"
-            className="mt-4 inline-block rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
+            className="mt-4 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-white hover:bg-accent-hover"
           >
-            Sign in
+            Sign in <ArrowRight size={16} />
           </Link>
         </div>
       </div>
@@ -60,22 +62,16 @@ export default function AiPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1180px] px-4 py-6 sm:px-7 md:py-10">
-      <div className="mb-6 grid gap-5 md:grid-cols-[1fr_auto] md:items-end">
+    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-7 md:py-10">
+      <div className="mb-5">
         <div>
-          <div className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-accent">VIBECLUB / INTELLIGENCE</div>
-          <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-6xl">A little less blank page.</h1>
-          <p className="mt-2 max-w-xl text-sm text-muted">Find your people, stress-test the idea, and make the next move.</p>
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"><Sparkles size={14} />AI Co-Pilot</div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">What are you dreaming up?</h1>
+          <p className="mt-2 max-w-xl text-sm text-muted">Find your people, explore an idea, or make a plan for what comes next.</p>
         </div>
-        <div className="font-mono text-[10px] text-muted">COPILOT v1.0 <span className="text-emerald-500">● READY</span></div>
       </div>
 
-      <div className="overflow-hidden rounded-[1.75rem] border border-line bg-surface shadow-sm">
-        <div className="flex items-center gap-2 border-b border-line bg-elevated px-5 py-3 font-mono text-[10px] text-muted">
-          <span className="h-2 w-2 rounded-full bg-red-500" /><span className="h-2 w-2 rounded-full bg-amber-400" /><span className="h-2 w-2 rounded-full bg-emerald-500" />
-          <span className="ml-2">idea-terminal — your next move</span>
-        </div>
-        <div className="p-5 sm:p-7">
+      <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-6">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -84,7 +80,7 @@ export default function AiPage() {
               setError('');
               setReply('');
             }}
-            className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
               mode === 'match'
                 ? 'bg-accent-soft text-accent'
                 : 'border border-line bg-canvas text-muted hover:text-ink'
@@ -100,7 +96,7 @@ export default function AiPage() {
               setReply('');
               setOpenGroups([]);
             }}
-            className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
               mode === 'startup'
                 ? 'bg-accent-soft text-accent'
                 : 'border border-line bg-canvas text-muted hover:text-ink'
@@ -148,9 +144,9 @@ export default function AiPage() {
                   setReply('');
                   setOpenGroups([]);
                 }}
-                className="rounded-full border border-line bg-canvas px-3 py-2 text-xs font-medium text-muted transition hover:border-accent hover:text-ink"
+                className="inline-flex items-center gap-2 rounded-2xl border border-line bg-canvas px-3 py-2.5 text-xs font-semibold text-muted transition hover:border-accent hover:text-ink"
               >
-                {prompt.label} ↗
+                <span>{prompt.label}</span><ArrowRight size={14} />
               </button>
             ))}
           </div>
@@ -167,7 +163,7 @@ export default function AiPage() {
                 ? 'e.g., I am a React + Python builder looking for an early AI or fintech team.'
                 : 'e.g., A hyperlocal tool for college hostels to split bulk grocery orders.'
             }
-            className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+            className="w-full rounded-2xl border border-line bg-canvas px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
           />
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-[10px] text-muted">{query.length}/1000</span>
@@ -176,7 +172,7 @@ export default function AiPage() {
               disabled={loading || !query.trim()}
               className="rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-50"
             >
-              {loading ? 'Working...' : mode === 'match' ? 'Find my crew ↗' : 'Make a plan ↗'}
+              {loading ? 'Working...' : mode === 'match' ? 'Find my crew' : 'Make a plan'} <ArrowRight size={16} />
             </button>
           </div>
         </form>
@@ -189,9 +185,7 @@ export default function AiPage() {
 
         {reply && (
           <div className="mt-5 rounded-2xl border border-line bg-canvas p-5">
-            <div className="mb-3 flex items-center justify-between border-b border-line pb-3 font-mono text-[10px] uppercase tracking-wide text-muted">
-              <span>Co-Pilot / Output</span><span className="text-emerald-500">COMPLETE</span>
-            </div>
+            <div className="mb-3 flex items-center gap-2 border-b border-line pb-3 text-sm font-bold text-ink"><Sparkles size={17} className="text-accent" />A thought to get you started</div>
             <div className="whitespace-pre-wrap text-sm leading-relaxed text-ink">
               {reply}
             </div>
@@ -208,7 +202,7 @@ export default function AiPage() {
                 <Link
                   key={g._id}
                   to={`/groups/${g._id}`}
-                  className="flex items-center justify-between rounded-xl border border-line bg-canvas px-3 py-2 text-sm transition-colors hover:border-accent"
+                  className="flex items-center justify-between rounded-2xl border border-line bg-canvas px-4 py-3 text-sm transition-colors hover:border-accent"
                 >
                   <div className="min-w-0">
                     <div className="truncate font-medium text-ink">{g.title}</div>
@@ -225,7 +219,6 @@ export default function AiPage() {
           </div>
         )}
         {loading && <div className="mt-5 space-y-3"><Skeleton className="h-5 w-32" /><Skeleton className="h-24 w-full rounded-2xl" /></div>}
-        </div>
       </div>
     </div>
   );

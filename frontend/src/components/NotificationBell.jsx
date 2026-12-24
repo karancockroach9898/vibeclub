@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Bell, Volume2, VolumeX } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import Skeleton from './Skeleton';
@@ -33,7 +34,7 @@ function playChime() {
   oscillator.onended = () => context.close();
 }
 
-export default function NotificationBell({ align = 'right' }) {
+export default function NotificationBell({ align = 'right', label = '' }) {
   const { user, socket } = useAuth();
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState([]);
@@ -114,12 +115,10 @@ export default function NotificationBell({ align = 'right' }) {
         aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-muted hover:bg-canvas hover:text-ink"
+        className={`relative inline-flex h-10 items-center gap-3 rounded-xl px-3 text-muted transition hover:bg-canvas hover:text-ink ${label ? 'w-full' : 'w-10 justify-center'}`}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-          <path d="M10 21h4" />
-        </svg>
+        <Bell size={21} strokeWidth={1.8} aria-hidden="true" />
+        {label && <span className="flex-1 text-left text-sm">{label}</span>}
         {unreadCount > 0 && (
           <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-red-600 px-1 text-[10px] font-bold leading-[18px] text-white">
             {unreadCount > 99 ? '99+' : unreadCount}
@@ -127,12 +126,13 @@ export default function NotificationBell({ align = 'right' }) {
         )}
       </button>
       {open && (
-        <section className={`absolute ${align === 'left' ? 'left-0' : 'right-0'} top-11 z-50 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-line bg-surface text-left shadow-xl`}>
+        <section className={`absolute ${align === 'left' ? 'left-0' : 'right-0'} top-11 z-50 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-surface text-left shadow-xl max-sm:fixed max-sm:right-3 max-sm:top-16`}>
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <h2 className="text-sm font-semibold text-ink">Notifications</h2>
             <div className="flex items-center gap-3">
-              <button onClick={toggleMuted} className="text-xs text-muted hover:text-ink">
-                {muted ? 'Unmute' : 'Mute'}
+              <button onClick={toggleMuted} aria-label={muted ? 'Unmute notifications' : 'Mute notifications'} className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
+                {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                <span>{muted ? 'Unmute' : 'Mute'}</span>
               </button>
               <button onClick={markAllRead} disabled={!unreadCount} className="text-xs font-medium text-accent disabled:opacity-40">
                 Mark all read

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BookOpen, Flag, MessageCircle, Users, UsersRound, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import Skeleton from '../components/Skeleton';
 
 const TABS = ['reports', 'users', 'groups', 'articles', 'messages'];
+const STAT_ICONS = [Users, UsersRound, UserRound, MessageCircle, BookOpen, Flag];
 
 export default function AdminPage() {
   const { user, socket } = useAuth();
@@ -156,27 +158,30 @@ export default function AdminPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
-      <h1 className="text-2xl font-bold text-slate-900">Admin Monitor</h1>
+      <h1 className="text-2xl font-extrabold text-slate-900">Admin Monitor</h1>
       <p className="text-sm text-slate-600">Community metrics, moderation queue, and user controls.</p>
 
       {statItems.length > 0 && (
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {statItems.map((s) => (
-            <div key={s.label} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
-              <div className="text-xs text-slate-500">{s.label}</div>
-              <div className="mt-1 text-xl font-bold text-slate-900">{s.value}</div>
+          {statItems.map((s, index) => {
+            const Icon = STAT_ICONS[index];
+            return (
+            <div key={s.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+              <div className="flex items-center justify-between"><div className="text-xs font-medium text-slate-500">{s.label}</div><span className="rounded-xl bg-accent-soft p-2 text-accent"><Icon size={17} /></span></div>
+              <div className="mt-2 text-xl font-extrabold text-slate-900">{s.value}</div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap gap-1 border-b border-slate-200 pb-2">
+      <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         {TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium capitalize ${
-              tab === t ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+            className={`rounded-full px-4 py-2 text-xs font-semibold capitalize ${
+              tab === t ? 'bg-accent text-white' : 'bg-white text-slate-600 hover:bg-slate-100'
             }`}
           >
             {t}
@@ -190,7 +195,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-5">
         {tab === 'reports' && (
           <div>
             <div className="mb-3 flex items-center gap-2 text-xs">

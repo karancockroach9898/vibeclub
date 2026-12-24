@@ -8,7 +8,7 @@ const SIZE_CLASSES = {
   xl: 'h-24 w-24 text-3xl',
 };
 
-export default function Avatar({ user, size = 'md', showOnline = false }) {
+export default function Avatar({ user, size = 'md', showOnline = false, showRing = false }) {
   const { onlineUsers } = useAuth();
   const name = user?.name || 'Builder';
   const initials = name
@@ -19,7 +19,7 @@ export default function Avatar({ user, size = 'md', showOnline = false }) {
     .join('') || 'B';
   const isOnline = showOnline && user?._id && onlineUsers.has(String(user._id));
 
-  return (
+  const avatar = (
     <span
       className={`relative inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ring-2 ring-surface ${SIZE_CLASSES[size] || SIZE_CLASSES.md}`}
       style={{ backgroundColor: user?.avatarColor || '#0F766E' }}
@@ -35,4 +35,5 @@ export default function Avatar({ user, size = 'md', showOnline = false }) {
       )}
     </span>
   );
+  return showRing ? <span className="social-ring inline-flex shrink-0 rounded-full">{avatar}</span> : avatar;
 }

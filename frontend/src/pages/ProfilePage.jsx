@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Bookmark, BookOpen, Grid3X3, LogOut, MapPin, Pencil, Share2, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import { apiFetch } from '../lib/api';
 import { getVibeStyle } from '../utils/vibeTheme';
 import Skeleton from '../components/Skeleton';
+import { useToast } from '../components/Toast';
 
 const COLOR_SWATCHES = ['#0F766E', '#B45309', '#9A3412', '#4D7C0F', '#1D4ED8', '#BE123C'];
 const TABS = ['My Groups', 'My Articles', 'Saved'];
 
 export default function ProfilePage() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, logout } = useAuth();
+  const navigate = useNavigate();
+  const showToast = useToast();
   const [form, setForm] = useState(null);
   const [groups, setGroups] = useState([]);
   const [articles, setArticles] = useState([]);
@@ -21,6 +25,7 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,6 +84,8 @@ export default function ProfilePage() {
       setUser(data.user);
       setForm((current) => ({ ...current, skills: (data.user.skills || []).join(', ') }));
       setNotice('Profile saved.');
+      setEditing(false);
+      showToast('Profile updated.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -86,50 +93,63 @@ export default function ProfilePage() {
     }
   }
 
+  async function handleShareProfile() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/profile`);
+      showToast('Profile link copied.');
+    } catch (err) {
+      showToast(err.message || 'Could not copy profile link.', 'error');
+    }
+  }
+
+  function handleLogout() {
+    logout();
+    navigate('/auth');
+  }
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
-      <header style={getVibeStyle(user.vibeTag)} className="vibe-glow relative mb-6 overflow-hidden rounded-[2rem] border border-line bg-surface">
-        <div className="h-28 sm:h-36" style={{ background: 'linear-gradient(115deg, color-mix(in srgb, var(--vibe-color) 45%, var(--bg-elevated)), var(--bg-elevated))' }} />
-        <div className="relative -mt-12 flex flex-wrap items-end justify-between gap-4 px-5 pb-5 sm:-mt-14 sm:px-8 sm:pb-7">
-          <div className="flex min-w-0 items-end gap-4">
-            <div className="rounded-full bg-surface p-1.5 shadow-lg">
-              <Avatar user={{ ...user, ...form }} size="xl" showOnline />
-            </div>
-            <div className="min-w-0 pb-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate font-display text-3xl font-extrabold text-ink sm:text-4xl">{form.name}</h1>
-                <span className="rounded-full border border-line bg-canvas px-3 py-1 text-xs font-semibold text-accent">{form.roleBadge || 'Builder'}</span>
-              </div>
-              <p className="mt-1 text-sm text-muted">{form.location || 'Somewhere on the internet'}{form.vibeTag ? ` · #${form.vibeTag}` : ''}</p>
-            </div>
-          </div>
-          <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
-            <div className="rounded-2xl border border-line bg-canvas px-4 py-3">
-              <div className="font-mono text-lg font-semibold text-ink">{groups.length}</div>
-              <div className="text-[10px] uppercase tracking-wider text-muted">Rooms</div>
-            </div>
-            <div className="rounded-2xl border border-line bg-canvas px-4 py-3">
-              <div className="font-mono text-lg font-semibold text-ink">{articles.length}</div>
-              <div className="text-[10px] uppercase tracking-wider text-muted">Stories</div>
-            </div>
+      <header style={getVibeStyle(user.vibeTag)} className="rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-8">
+        <div className="flex items-center gap-5 sm:gap-9">
+          <Avatar user={{ ...user, ...form }} size="xl" showOnline showRing />
+          <div className="grid min-w-0 flex-1 grid-cols-3 text-center">
+            {[['Groups', groups.length], ['Articles', articles.length], ['Saved', savedGroupItems.length + savedArticleItems.length]].map(([label, count]) => (
+              <div key={label}><p className="text-xl font-extrabold text-ink sm:text-2xl">{count}</p><p className="mt-1 text-xs text-muted">{label}</p></div>
+            ))}
           </div>
         </div>
-        <div className="grid gap-3 px-5 pb-5 sm:grid-cols-[1.4fr_1fr] sm:px-8 sm:pb-7">
-          <div className="rounded-2xl border border-line bg-elevated p-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Currently building</p>
-            <p className="mt-2 text-lg font-semibold text-ink">{form.currentlyBuilding || 'The next thing worth shipping.'}</p>
+        <div className="mt-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-extrabold text-ink">{form.name}</h1>
+            <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">{form.roleBadge || 'Builder'}</span>
           </div>
-          <div className="flex flex-wrap content-start gap-2 rounded-2xl border border-line bg-elevated p-4">
-            <span className="w-full font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Things I bring</span>
-            {(form.skills || '').split(',').map((skill) => skill.trim()).filter(Boolean).map((skill) => (
-              <span key={skill} className="rounded-full border border-line bg-canvas px-3 py-1 text-xs text-ink">{skill}</span>
-            ))}
-            {!form.skills && <span className="text-xs text-muted">Add a few skills below.</span>}
-          </div>
+          {form.location && <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted"><MapPin size={13} />{form.location}</p>}
+          <p className="mt-3 text-sm font-semibold text-ink">Currently building: <span className="font-medium text-muted">{form.currentlyBuilding || 'Something new'}</span></p>
+          {form.bio && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted">{form.bio}</p>}
+          {(form.skills || '').split(',').map((skill) => skill.trim()).filter(Boolean).length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(form.skills || '').split(',').map((skill) => skill.trim()).filter(Boolean).map((skill) => <span key={skill} className="rounded-full bg-canvas px-3 py-1.5 text-xs font-medium text-muted">{skill}</span>)}
+            </div>
+          )}
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <button onClick={() => setEditing(true)} className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-bold text-white hover:bg-accent-hover"><Pencil size={16} />Edit profile</button>
+          <button onClick={handleShareProfile} className="inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-canvas"><Share2 size={16} />Share profile</button>
+        </div>
+        <div className="mt-3 flex items-center justify-center gap-5">
+          {user.role === 'admin' && <Link to="/admin" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-accent"><ShieldCheck size={15} />Admin tools</Link>}
+          <button onClick={handleLogout} className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-red-500"><LogOut size={15} />Log out</button>
         </div>
       </header>
 
-      <form onSubmit={handleSubmit} className="rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6">
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4" onMouseDown={() => setEditing(false)}>
+          <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-line bg-surface p-5 pb-safe shadow-2xl sm:rounded-3xl sm:p-7" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="mb-5 flex items-center justify-between">
+              <div><h2 className="text-xl font-extrabold text-ink">Edit profile</h2><p className="mt-1 text-xs text-muted">Make it feel like you.</p></div>
+              <button onClick={() => setEditing(false)} aria-label="Close edit profile" className="rounded-full p-2 text-muted hover:bg-canvas"><X size={20} /></button>
+            </div>
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium text-ink">
             Name
@@ -185,11 +205,15 @@ export default function ProfilePage() {
           </button>
         </div>
       </form>
+          </div>
+        </div>
+      )}
 
       <section className="mt-8">
-        <div className="flex gap-2 border-b border-line">
+        <div className="grid grid-cols-3 gap-2 border-b border-line pb-2">
           {TABS.map((tab) => (
-            <button key={tab} onClick={() => setActiveTab(tab)} className={`border-b-2 px-3 py-2 text-sm font-medium ${activeTab === tab ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-ink'}`}>
+            <button key={tab} onClick={() => setActiveTab(tab)} className={`inline-flex items-center justify-center gap-2 rounded-full px-3 py-2.5 text-xs font-semibold transition ${activeTab === tab ? 'bg-accent text-white' : 'bg-surface text-muted hover:bg-canvas hover:text-ink'}`}>
+              {tab === 'My Groups' ? <Grid3X3 size={16} /> : tab === 'My Articles' ? <BookOpen size={16} /> : <Bookmark size={16} />}
               {tab}
             </button>
           ))}

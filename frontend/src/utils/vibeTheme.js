@@ -1,15 +1,15 @@
 const VIBE_COLORS = {
-  'startup hustle': '#D4FF3F',
-  'website selling': '#FF5C35',
-  'tech builders': '#38BDF8',
-  'design & growth': '#FBBF24',
-  'chill brainstorm': '#FB7185',
+  'startup hustle': '#7C5CFF',
+  'website selling': '#F07858',
+  'tech builders': '#2B9E99',
+  'design & growth': '#CC9B28',
+  'chill brainstorm': '#D85A7B',
 };
 
 export function getVibeColor(vibeTag) {
   const tag = String(vibeTag || '').trim().toLowerCase();
   const match = Object.keys(VIBE_COLORS).find((key) => tag === key || tag.includes(key));
-  return match ? VIBE_COLORS[match] : '#A78BFA';
+  return match ? VIBE_COLORS[match] : '#7868C8';
 }
 
 export function getVibeStyle(vibeTag) {

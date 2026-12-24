@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Bookmark, BookOpen, Flag, MapPin, Plus, Radio, Search, Sparkles, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import JoinGroupModal from '../components/JoinGroupModal';
@@ -9,6 +10,13 @@ import { getVibeStyle } from '../utils/vibeTheme';
 import Skeleton from '../components/Skeleton';
 
 const STAGES = ['Idea', 'Building', 'Launched'];
+const FEATURES = [
+  { label: 'Groups', icon: Users, tone: 'bg-violet-100 text-violet-600 dark:bg-violet-950/40 dark:text-violet-300', action: 'groups' },
+  { label: 'Live Calls', icon: Radio, tone: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300', action: 'live' },
+  { label: 'Moments', icon: BookOpen, tone: 'bg-teal-100 text-teal-600 dark:bg-teal-950/40 dark:text-teal-300', action: 'moments' },
+  { label: 'AI Match', icon: Sparkles, tone: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300', action: 'ai' },
+  { label: 'Saved', icon: Bookmark, tone: 'bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300', action: 'saved' },
+];
 
 function stageBadge(stage) {
   if (stage === 'Launched') return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900';
@@ -150,109 +158,88 @@ export default function ExplorePage() {
     (group.memberPreviews || []).some((member) => onlineUsers.has(String(member._id)))
   ).slice(0, 8);
   const openRoomCount = groups.filter((group) => group.isOpen && group.memberCount < group.maxMembers).length;
-  const vibePills = [...new Set(groups.map((group) => group.vibeTag).filter(Boolean))].slice(0, 8);
+  const vibePills = ['Startup Hustle', 'Website Selling', 'Tech Builders', 'Design & Growth'];
+
+  function handleFeature(action) {
+    if (action === 'groups') document.getElementById('group-feed')?.scrollIntoView({ behavior: 'smooth' });
+    if (action === 'live') document.getElementById('story-row')?.scrollIntoView({ behavior: 'smooth' });
+    if (action === 'moments') navigate('/articles');
+    if (action === 'ai') navigate('/ai');
+    if (action === 'saved') {
+      if (!user) navigate('/auth');
+      else setSavedOnly((value) => !value);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-7 md:py-9">
-      <section className="vibe-glow relative overflow-hidden rounded-[2rem] border border-line bg-surface px-5 py-8 sm:px-9 sm:py-11" style={{ '--vibe-color': '#D4FF3F' }}>
-        <div className="absolute -right-10 -top-20 h-64 w-64 rounded-full border border-accent/20" />
-        <div className="absolute -right-2 -top-12 h-48 w-48 rounded-full border border-accent/20" />
-        <div className="relative max-w-3xl">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-canvas px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
-            <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-accent" />
-            A clubhouse for people who ship
+      <section className="rounded-2xl border border-line bg-surface px-5 py-6 shadow-card sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-accent">A clubhouse for people who build</p>
+            <h1 className="mt-1 text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">Find your people.</h1>
+            <p className="mt-2 max-w-xl text-sm text-muted">Good ideas get better when you build them together.</p>
           </div>
-          <h1 className="font-display text-5xl font-extrabold leading-[0.95] tracking-[-0.07em] text-ink sm:text-7xl">
-            Find your <span className="font-editorial font-normal tracking-normal text-accent">crew.</span>
-          </h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-muted sm:text-base">
-            Small rooms, big momentum. Meet builders who care about the same weird, ambitious things you do.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <button onClick={() => (user ? setShowCreate(true) : navigate('/auth'))} className="rounded-full bg-accent px-5 py-3 text-sm font-bold text-accent-ink transition active:scale-[0.98]">
-              Start a room <span aria-hidden="true">↗</span>
-            </button>
-            <button onClick={() => window.dispatchEvent(new Event('vibeclub:command-open'))} className="rounded-full border border-line bg-canvas px-5 py-3 text-sm font-medium text-ink hover:border-accent">
-              Find a crew
-            </button>
-          </div>
+          <button onClick={() => (user ? setShowCreate(true) : navigate('/auth'))} className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-bold text-white transition hover:bg-accent-hover active:scale-[0.98]">
+            <Plus size={18} /> Create a group
+          </button>
         </div>
-        <div className="relative mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4 font-mono text-[10px] tracking-wide text-muted sm:absolute sm:bottom-7 sm:right-8 sm:mt-0 sm:border-0 sm:pt-0">
-          <span><span className="mr-1.5 text-accent">●</span>{openRoomCount} OPEN ROOMS</span>
-          <span><span className="mr-1.5 text-emerald-500">●</span>{onlineUsers.size} BUILDERS ONLINE</span>
+        <div className="mt-4 flex items-center gap-4 border-t border-line pt-4 text-xs text-muted">
+          <span><strong className="text-ink">{openRoomCount}</strong> open groups</span>
+          <span className="h-1 w-1 rounded-full bg-muted" />
+          <span><strong className="text-ink">{onlineUsers.size}</strong> people online</span>
         </div>
       </section>
 
-      {liveGroups.length > 0 && (
-        <section className="mt-8">
-          <div className="mb-3 flex items-end justify-between">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Right now</p>
-              <h2 className="mt-1 text-xl font-bold text-ink">Active &amp; Live Rooms</h2>
-            </div>
-            <span className="font-mono text-[10px] text-muted">{liveGroups.length} LIVE</span>
-          </div>
-          <div className="flex snap-x gap-3 overflow-x-auto pb-2">
-            {liveGroups.map((group) => (
-              <Link key={group._id} to={`/groups/${group._id}`} style={getVibeStyle(group.vibeTag)} className="vibe-glow min-w-[250px] snap-start rounded-2xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 sm:min-w-[290px]">
-                <div className="flex items-center justify-between">
-                  <span className="vibe-pill rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider">#{group.vibeTag}</span>
-                  <span className="flex items-center gap-1.5 font-mono text-[10px] text-emerald-500">
-                    <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-500" /> LIVE
-                  </span>
-                </div>
-                <h3 className="mt-3 truncate text-base font-bold text-ink">{group.title}</h3>
-                <div className="mt-4 flex items-center justify-between">
-                  <div className="flex -space-x-2">
-                    {(group.memberPreviews || []).filter((member) => onlineUsers.has(String(member._id))).slice(0, 4).map((member) => (
-                      <Avatar key={member._id} user={member} size="sm" showOnline />
-                    ))}
-                  </div>
-                  <span className="font-mono text-[10px] text-muted">{(group.memberPreviews || []).filter((member) => onlineUsers.has(String(member._id))).length} online →</span>
-                </div>
+      <section id="story-row" className="mt-5 rounded-2xl border border-line bg-surface px-4 py-4 shadow-card">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-ink">Your circles</h2>
+          <span className="text-xs text-muted">Online now</span>
+        </div>
+        <div className="flex gap-4 overflow-x-auto pb-1">
+          <button onClick={() => (user ? setShowCreate(true) : navigate('/auth'))} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+            <span className="social-ring rounded-full"><span className="flex h-[60px] w-[60px] items-center justify-center rounded-full bg-surface text-accent"><Plus size={24} /></span></span>
+            <span className="max-w-full truncate text-[11px] font-medium text-ink">Create</span>
+          </button>
+          {liveGroups.map((group) => {
+            const hasLiveCall = Number(group.callCount || group.liveCallCount || 0) > 0;
+            return (
+              <Link key={group._id} to={`/groups/${group._id}`} className="relative flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+                <Avatar user={group.creatorId} size="lg" showOnline showRing />
+                <span className="max-w-full truncate text-[11px] font-medium text-ink">{group.title}</span>
+                {hasLiveCall && <span className="absolute right-0 top-0 rounded-full bg-[#FF526F] px-1.5 py-0.5 text-[8px] font-extrabold tracking-wide text-white">LIVE</span>}
               </Link>
-            ))}
-          </div>
-        </section>
-      )}
+            );
+          })}
+          {!liveGroups.length && <p className="py-5 text-xs text-muted">Groups with online members will show up here.</p>}
+        </div>
+      </section>
 
-      <div className="mt-8 flex gap-2 overflow-x-auto pb-1">
-        <button onClick={() => setVibeTag('')} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold ${!vibeTag ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface text-muted hover:text-ink'}`}>All rooms</button>
-        {vibePills.map((vibe) => (
-          <button key={vibe} onClick={() => setVibeTag(vibeTag === vibe ? '' : vibe)} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold ${vibeTag === vibe ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface text-muted hover:text-ink'}`}>
-            <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: getVibeStyle(vibe)['--vibe-color'] }} />{vibe}
+      <div className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-3">
+        {FEATURES.map(({ label, icon: Icon, tone, action }) => (
+          <button key={label} onClick={() => handleFeature(action)} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface p-2 shadow-card transition hover:-translate-y-0.5 sm:p-3">
+            <span className={`flex h-10 w-10 items-center justify-center rounded-2xl ${tone}`}><Icon size={20} strokeWidth={1.8} /></span>
+            <span className="truncate text-[10px] font-semibold text-ink sm:text-xs">{label}</span>
           </button>
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 rounded-2xl border border-line bg-surface p-3 sm:grid-cols-2 lg:grid-cols-5">
-        <input
-          type="text"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search groups..."
-          className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none lg:col-span-2"
-        />
-        <input
-          type="text"
-          value={vibeTag}
-          onChange={(e) => setVibeTag(e.target.value)}
-          placeholder="Vibe tag (e.g., AI, SaaS)"
-          className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
-        />
-        <select
-          value={stage}
-          onChange={(e) => setStage(e.target.value)}
-          className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
-        >
-          <option value="">All stages</option>
-          {STAGES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
+      <div className="mt-5">
+        <label className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-3 shadow-card focus-within:border-accent">
+          <Search size={18} className="shrink-0 text-muted" />
+          <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search groups and people" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted" />
+        </label>
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          <button onClick={() => setVibeTag('')} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${!vibeTag ? 'bg-accent text-white' : 'border border-line bg-surface text-muted hover:text-ink'}`}>All</button>
+          {vibePills.map((vibe) => (
+            <button key={vibe} onClick={() => setVibeTag(vibeTag === vibe ? '' : vibe)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${vibeTag === vibe ? 'bg-accent text-white' : 'border border-line bg-surface text-muted hover:text-ink'}`}>{vibe}</button>
           ))}
-        </select>
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+          {user && <button onClick={() => setSavedOnly((value) => !value)} aria-pressed={savedOnly} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${savedOnly ? 'bg-accent text-white' : 'border border-line bg-surface text-muted hover:text-ink'}`}>Saved</button>}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
+          <select value={stage} onChange={(e) => setStage(e.target.value)} className="rounded-full border border-line bg-surface px-3 py-2 text-xs text-ink">
+            <option value="">All stages</option>{STAGES.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
           <label className="flex items-center gap-1.5">
             <input
               type="checkbox"
@@ -273,16 +260,6 @@ export default function ExplorePage() {
               Mine
             </label>
           )}
-          {user && (
-            <button
-              type="button"
-              onClick={() => setSavedOnly((value) => !value)}
-              aria-pressed={savedOnly}
-              className={`rounded-full border px-3 py-1 text-xs font-medium ${savedOnly ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:bg-canvas'}`}
-            >
-              Saved
-            </button>
-          )}
         </div>
       </div>
 
@@ -298,12 +275,12 @@ export default function ExplorePage() {
         </div>
       ) : visibleGroups.length === 0 ? (
         <div className="mt-6 rounded-[2rem] border border-line bg-surface px-6 py-14 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-2xl text-accent">⌁</div>
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent"><Search size={22} /></div>
           <h2 className="mt-4 text-xl font-bold text-ink">No rooms in this orbit</h2>
           <p className="mt-1 text-sm text-muted">Try another vibe or start the room you wish existed.</p>
         </div>
       ) : (
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div id="group-feed" className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
           {visibleGroups.map((group, index) => {
             const full = group.memberCount >= group.maxMembers;
             const canJoin = !group.myStatus || group.myStatus === 'rejected';
@@ -312,11 +289,11 @@ export default function ExplorePage() {
               <div
                 key={group._id}
                 style={getVibeStyle(group.vibeTag)}
-                className={`vibe-glow relative flex flex-col overflow-hidden rounded-[1.65rem] border border-line border-t-2 bg-surface p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg ${index === 0 ? 'md:col-span-2 md:min-h-[330px] md:p-7' : 'min-h-[280px]'}`}
+                className={`vibe-glow relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface p-5 shadow-card transition duration-200 hover:-translate-y-0.5 ${index === 0 ? 'md:col-span-2 md:min-h-[330px] md:p-7' : 'min-h-[280px]'}`}
               >
                 <div className="absolute inset-y-0 left-0 w-1 bg-[var(--vibe-color)]" />
                 <div className="flex items-start justify-between gap-2">
-                  <Link to={`/groups/${group._id}`} className={`font-display font-bold leading-tight text-ink hover:text-accent ${index === 0 ? 'text-2xl sm:text-3xl' : 'text-lg'}`}>
+                  <Link to={`/groups/${group._id}`} className={`break-words font-display font-bold leading-tight text-ink hover:text-accent ${index === 0 ? 'text-2xl sm:text-3xl' : 'text-lg'}`}>
                     {group.title}
                   </Link>
                   <div className="flex shrink-0 items-center gap-2">
@@ -327,18 +304,19 @@ export default function ExplorePage() {
                       aria-pressed={savedGroupIds.has(String(group._id))}
                       className={`rounded-full p-1 ${savedGroupIds.has(String(group._id)) ? 'text-accent' : 'text-muted hover:text-accent'}`}
                     >
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill={savedGroupIds.has(String(group._id)) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.75L6 21V4.75z" />
-                      </svg>
+                      <Bookmark size={18} fill={savedGroupIds.has(String(group._id)) ? 'currentColor' : 'none'} strokeWidth={1.8} />
                     </button>
-                    <span className={`rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-wider ${stageBadge(group.stage)}`}>
+                    <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${stageBadge(group.stage)}`}>
                       {group.stage}
                     </span>
                   </div>
                 </div>
 
                 <div className="mt-2 font-mono text-[10px] uppercase tracking-wider text-muted">
-                  ROOM / {String(group._id).slice(-5)} <span className="mx-1.5 opacity-40">·</span> {group.isOpen && !full ? 'OPEN' : full ? 'AT CAPACITY' : 'CLOSED'}
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${group.isOpen && !full ? 'bg-emerald-50 text-emerald-700' : 'bg-canvas text-muted'}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${group.isOpen && !full ? 'bg-emerald-500' : 'bg-muted'}`} />
+                    {group.isOpen && !full ? 'Open' : full ? 'Full' : 'Closed'}
+                  </span>
                 </div>
                 <p className={`mt-4 flex-1 text-sm leading-6 text-muted ${index === 0 ? 'max-w-2xl line-clamp-4' : 'line-clamp-3'}`}>
                   {group.description}
@@ -348,7 +326,7 @@ export default function ExplorePage() {
                   <div className="min-w-0 flex-1">
                     <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] text-muted">
                       <span>{group.memberCount}/{group.maxMembers} BUILDERS</span>
-                      <span>{Math.max(0, group.maxMembers - group.memberCount)} SPOTS</span>
+                      <span>{Math.max(0, group.maxMembers - group.memberCount)} spots left</span>
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-canvas">
                       <div className="h-full rounded-full transition-all" style={{ width: `${capacity}%`, backgroundColor: 'var(--vibe-color)' }} />
@@ -364,15 +342,14 @@ export default function ExplorePage() {
                         <Avatar key={member._id} user={member} size="sm" showOnline />
                       ))}
                     </div>
-                    <span className="whitespace-nowrap text-xs text-muted">
-                      <span className="font-medium text-ink">{(group.memberPreviews || []).filter((member) => onlineUsers.has(String(member._id))).length}</span> online
-                    </span>
+                    <span className="whitespace-nowrap text-xs text-muted">{(group.memberPreviews || []).filter((member) => onlineUsers.has(String(member._id))).length} online · {Math.max(0, group.maxMembers - group.memberCount)} spots left</span>
                   </div>
                   <div className="flex min-w-0 items-center gap-2">
                     <Avatar user={group.creatorId} size="xs" showOnline />
-                    <span className="truncate text-xs text-muted">
-                      {group.creatorId?.name || 'Unknown'}{group.creatorId?.roleBadge ? ` · ${group.creatorId.roleBadge}` : ''}
-                    </span>
+                    <div className="min-w-0">
+                      <span className="block truncate text-xs font-semibold text-ink">{group.creatorId?.name || 'Unknown'}</span>
+                      <span className="inline-flex items-center gap-1 border-b-2 border-accent pb-0.5 text-[9px] font-semibold text-muted">{group.creatorId?.roleBadge || 'Builder'} ⇄ {group.stage}{group.creatorId?.location && <><MapPin size={10} />{group.creatorId.location}</>}</span>
+                    </div>
                   </div>
                 </div>
 
@@ -387,9 +364,10 @@ export default function ExplorePage() {
                             label: group.title,
                           })
                         }
-                        className="text-xs text-muted hover:text-red-600"
+                        aria-label="Report group"
+                        className="rounded-full p-2 text-muted hover:bg-canvas hover:text-red-600"
                       >
-                        Report
+                        <Flag size={16} />
                       </button>
                     )}
 
@@ -398,18 +376,18 @@ export default function ExplorePage() {
                         to={`/groups/${group._id}`}
                         className="rounded-full bg-accent px-4 py-2 text-xs font-bold text-accent-ink transition active:scale-[0.98] hover:bg-accent-hover"
                       >
-                        Open Room
+                        Open
                       </Link>
                     ) : group.myStatus === 'pending' ? (
-                      <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                      <span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
                         Pending
                       </span>
                     ) : canJoin && group.isOpen && !full ? (
                       <button
                         onClick={() => handleJoinClick(group)}
-                        className="rounded-full bg-accent px-4 py-2 text-xs font-bold text-accent-ink transition active:scale-[0.98] hover:bg-accent-hover"
+                        className="rounded-full bg-accent px-4 py-2 text-xs font-bold text-white transition active:scale-[0.98] hover:bg-accent-hover"
                       >
-                        Request Join
+                        Join
                       </button>
                     ) : (
                       <span className="rounded-lg bg-canvas px-3 py-1.5 text-xs font-medium text-muted">

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowDownUp, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import Skeleton from './Skeleton';
@@ -134,7 +135,7 @@ export default function CommandPalette() {
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-line px-4">
-          <span className="font-mono text-lg text-accent">⌕</span>
+          <Search size={19} className="shrink-0 text-muted" />
           <input
             ref={inputRef}
             value={query}
@@ -170,7 +171,7 @@ export default function CommandPalette() {
           {!loading && !items.length && <p className="px-3 py-8 text-center text-sm text-muted">No matching rooms or stories.</p>}
         </div>
         <div className="flex items-center gap-4 border-t border-line px-4 py-2 font-mono text-[10px] text-muted">
-          <span>↑↓ navigate</span><span>↵ open</span><span>ESC close</span>
+          <span className="inline-flex items-center gap-1"><ArrowDownUp size={13} /> navigate</span><span>↵ open</span><span>ESC close</span>
         </div>
       </section>
     </div>

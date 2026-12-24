@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Bookmark, Flag, MessageCircle, Plus, Search, Send, Share2, ThumbsUp, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import JoinGroupModal from '../components/JoinGroupModal';
@@ -7,6 +8,16 @@ import ReportModal from '../components/ReportModal';
 import Avatar from '../components/Avatar';
 import { getVibeStyle } from '../utils/vibeTheme';
 import Skeleton from '../components/Skeleton';
+
+function relativeTime(value) {
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000));
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return days < 7 ? `${days}d ago` : new Date(value).toLocaleDateString();
+}
 
 export default function ArticlesPage() {
   const { user, setUser, socket } = useAuth();
@@ -174,51 +185,49 @@ export default function ArticlesPage() {
     );
   }
 
+  async function shareArticle(article) {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/articles#article-${article._id}`);
+      window.dispatchEvent(new CustomEvent('vibeclub:toast', { detail: { message: 'Moment link copied.' } }));
+    } catch (err) {
+      setError(err.message || 'Could not copy the article link.');
+    }
+  }
+
   const savedArticleIds = new Set((user?.savedArticles || []).map(String));
   const visibleArticles = savedOnly
     ? articles.filter((article) => savedArticleIds.has(String(article._id)))
     : articles;
 
   return (
-    <div className="mx-auto max-w-[1380px] px-4 py-6 sm:px-7 md:py-9">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto max-w-[600px] px-3 py-5 sm:px-5 sm:py-8">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-accent">FIELD NOTES / PEOPLE MAKING THINGS</div>
-          <h1 className="font-display text-4xl font-extrabold text-ink sm:text-5xl">Moments from the messy middle.</h1>
-          <p className="mt-1 text-sm text-muted">
-            Build logs, sharp lessons, and notes from people in the arena.
-          </p>
+          <h1 className="text-2xl font-extrabold text-ink">Moments</h1>
+          <p className="mt-1 text-xs text-muted">Little updates from people building things.</p>
         </div>
         <button
           onClick={() => (user ? setShowCreate(true) : navigate('/auth'))}
-          className="rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-accent-ink hover:bg-accent-hover"
+          aria-label="Write a Moment"
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover"
         >
-          + Write Article
+          <Plus size={17} /> <span className="hidden sm:inline">Write</span>
         </button>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-3">
-        <input
-          type="text"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search articles..."
-          className="rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none sm:col-span-2"
-        />
-        <input
-          type="text"
-          value={tag}
-          onChange={(e) => setTag(e.target.value)}
-          placeholder="Filter by tag..."
-          className="rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
-        />
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <label className="flex min-w-[180px] flex-1 items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 shadow-card focus-within:border-accent">
+          <Search size={17} className="shrink-0 text-muted" />
+          <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search Moments" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted" />
+        </label>
+        <input type="text" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="Tag" className="w-24 rounded-full border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-accent" />
         <button
           type="button"
           onClick={() => user ? setSavedOnly((value) => !value) : navigate('/auth')}
           aria-pressed={savedOnly}
-          className={`rounded-lg border px-3 py-2 text-sm font-medium sm:col-span-3 ${savedOnly ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-canvas text-muted hover:text-ink'}`}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2.5 text-xs font-semibold ${savedOnly ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-muted hover:text-ink'}`}
         >
-          {savedOnly ? 'Showing saved articles' : 'Saved'}
+          <Bookmark size={15} />{savedOnly ? 'Saved moments' : 'Saved'}
         </button>
       </div>
 
@@ -229,19 +238,15 @@ export default function ArticlesPage() {
       )}
 
       {loading ? (
-        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(250px,.65fr)]">
-          <div className="space-y-4"><Skeleton className="h-[420px] rounded-3xl" /><Skeleton className="h-64 rounded-3xl" /></div>
-          <Skeleton className="hidden h-80 rounded-3xl lg:block" />
-        </div>
+        <div className="mt-5 space-y-4"><Skeleton className="h-[420px] rounded-2xl" /><Skeleton className="h-64 rounded-2xl" /></div>
       ) : visibleArticles.length === 0 ? (
-        <div className="mt-6 rounded-[2rem] border border-line bg-surface px-6 py-14 text-center">
-          <div className="font-editorial text-5xl text-accent">A page waiting to happen.</div>
+        <div className="mt-5 rounded-2xl border border-line bg-surface px-6 py-14 text-center shadow-card">
+          <div className="text-xl font-bold text-ink">A moment waiting to happen.</div>
           <p className="mt-3 text-sm text-muted">No stories here yet. Share a lesson from your build.</p>
         </div>
       ) : (
-        <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(250px,.65fr)]">
-          <div className="space-y-4">
-          {visibleArticles.map((article, articleIndex) => {
+        <div className="mt-5 space-y-4">
+          {visibleArticles.map((article) => {
             const canDelete =
               user &&
               (String(article.authorId?._id || article.authorId) === String(user._id) ||
@@ -255,7 +260,7 @@ export default function ArticlesPage() {
                 key={article._id}
                 id={`article-${article._id}`}
                 style={getVibeStyle(article.tag)}
-                className={`vibe-glow rounded-[1.65rem] border border-line bg-surface shadow-sm ${articleIndex === 0 ? 'p-6 sm:p-8' : 'p-5'}`}
+                className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
@@ -263,10 +268,10 @@ export default function ArticlesPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="truncate text-sm font-semibold text-ink">{article.authorId?.name || 'Unknown'}</span>
-                        {article.authorId?.roleBadge && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent">{article.authorId.roleBadge}</span>}
+                        <span className="border-b-2 border-accent pb-0.5 text-[10px] font-semibold text-muted">{article.authorId?.roleBadge || 'Builder'} ⇄ {article.tag}</span>
                       </div>
                       <div className="text-xs text-muted">
-                        {article.authorId?.vibeTag ? `#${article.authorId.vibeTag} · ` : ''}{new Date(article.createdAt).toLocaleDateString()}
+                        {article.authorId?.location ? `${article.authorId.location} · ` : ''}{relativeTime(article.createdAt)}
                       </div>
                     </div>
                   </div>
@@ -280,96 +285,82 @@ export default function ArticlesPage() {
                             label: article.title,
                           })
                         }
-                        className="text-muted hover:text-red-600"
+                        aria-label="Report Moment"
+                        className="rounded-full p-2 text-muted hover:bg-canvas hover:text-red-600"
                       >
-                        Report
+                        <Flag size={16} />
                       </button>
                     )}
                     {canDelete && (
                       <button
                         onClick={() => handleDelete(article._id)}
-                        className="text-red-600 hover:underline dark:text-red-400"
+                        aria-label="Delete Moment"
+                        className="rounded-full p-2 text-muted hover:bg-canvas hover:text-red-600"
                       >
-                        Delete
+                        <Trash2 size={16} />
                       </button>
                     )}
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-                  <span className="vibe-pill rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium">#{article.tag}</span>
-                  <span className="font-mono text-[9px] uppercase tracking-wider text-muted">{Math.max(1, Math.ceil((article.content || '').trim().split(/\s+/).filter(Boolean).length / 220))} min read</span>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded-full bg-accent-soft px-3 py-1 text-[10px] font-semibold text-accent">#{article.tag}</span>
+                  <span className="text-[10px] text-muted">{Math.max(1, Math.ceil((article.content || '').trim().split(/\s+/).filter(Boolean).length / 220))} min read</span>
                 </div>
-                <h2 className={`mt-4 font-display font-bold leading-[1.04] text-ink ${articleIndex === 0 ? 'text-3xl sm:text-5xl' : 'text-2xl'}`}>
-                  {articleIndex === 0 ? <span className="font-editorial font-normal">{article.title}</span> : article.title}
-                </h2>
-                <p className={`mt-4 whitespace-pre-wrap leading-relaxed text-muted ${articleIndex === 0 ? 'text-base sm:text-lg' : 'text-sm'}`}>
+                <h2 className="mt-3 text-xl font-extrabold leading-snug text-ink">{article.title}</h2>
+                <p className="mt-3 break-words whitespace-pre-wrap text-sm leading-6 text-muted">
                   {article.content}
                 </p>
 
                 {article.authorGroups?.length > 0 && (
-                  <div className="mt-4 border-t border-line pt-3">
-                    <div className="mb-2 text-xs font-medium text-muted">Build with the author</div>
-                    <div className="flex flex-wrap gap-2">
-                      {article.authorGroups.map((g) => {
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {article.authorGroups.map((g) => {
                         const full = g.memberCount >= g.maxMembers;
                         return (
                           <div
                             key={g._id}
-                            className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-1.5 text-xs"
+                            className="flex flex-wrap items-center gap-2 rounded-2xl bg-canvas p-2.5 text-xs"
                           >
                             <Link
                               to={`/groups/${g._id}`}
-                              className="font-medium text-ink hover:text-accent"
+                              className="font-semibold text-ink hover:text-accent"
                             >
                               {g.title}
                             </Link>
-                            <span className="text-muted">
-                              {g.memberCount}/{g.maxMembers}
-                            </span>
                             {g.myStatus === 'accepted' ? (
                               <Link
                                 to={`/groups/${g._id}`}
-                                className="rounded bg-accent px-2 py-0.5 font-medium text-white"
+                                className="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 font-semibold text-white"
                               >
-                                Knock on room →
+                                Open room <ArrowRight size={14} />
                               </Link>
                             ) : g.myStatus === 'pending' ? (
-                              <span className="rounded bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                                Pending
+                              <span className="rounded-full bg-amber-100 px-3 py-1.5 font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                                Request pending
                               </span>
                             ) : g.isOpen && !full ? (
                               <button
                                 onClick={() => (user ? setJoinTarget(g) : navigate('/auth'))}
-                                className="rounded bg-accent px-2 py-0.5 font-medium text-white hover:bg-accent-hover"
+                                className="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 font-semibold text-white hover:bg-accent-hover"
                               >
-                                Knock on room →
+                                Join author&apos;s room <ArrowRight size={14} />
                               </button>
                             ) : (
                               <span className="text-muted">{full ? 'Full' : 'Closed'}</span>
                             )}
                           </div>
-                        );
-                      })}
-                    </div>
+                      );
+                    })}
                   </div>
                 )}
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
                   <button
                     onClick={() => handleUpvote(article._id)}
                     aria-pressed={isUpvoted}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${isUpvoted ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-accent'}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold ${isUpvoted ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-canvas hover:text-accent'}`}
                   >
-                    <span aria-hidden="true">👏</span> Applaud <span>{article.upvotes?.length || 0}</span>
-                  </button>
-                  <button
-                    onClick={() => handleBookmark(article._id)}
-                    aria-label={isSaved ? 'Remove bookmark' : 'Bookmark article'}
-                    aria-pressed={isSaved}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-medium ${isSaved ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-accent'}`}
-                  >
-                    {isSaved ? 'Saved' : 'Bookmark'}
+                    <ThumbsUp size={18} strokeWidth={1.8} /> <span>{article.upvotes?.length || 0}</span>
                   </button>
                   <button
                     onClick={() => setExpandedComments((current) => {
@@ -379,9 +370,15 @@ export default function ArticlesPage() {
                       return next;
                     })}
                     aria-expanded={commentsOpen}
-                    className="rounded-full border border-line px-3 py-1.5 text-xs font-medium text-muted hover:text-ink"
+                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold text-muted hover:bg-canvas hover:text-ink"
                   >
-                    Comments · {article.comments?.length || 0}
+                    <MessageCircle size={18} strokeWidth={1.8} /> <span>{article.comments?.length || 0}</span>
+                  </button>
+                  <button onClick={() => handleBookmark(article._id)} aria-label={isSaved ? 'Remove bookmark' : 'Bookmark Moment'} aria-pressed={isSaved} className={`inline-flex items-center justify-center rounded-full p-2 ${isSaved ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-canvas hover:text-accent'}`}>
+                    <Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} strokeWidth={1.8} />
+                  </button>
+                  <button onClick={() => shareArticle(article)} aria-label="Share Moment" className="inline-flex items-center justify-center rounded-full p-2 text-muted hover:bg-canvas hover:text-accent">
+                    <Share2 size={18} strokeWidth={1.8} />
                   </button>
                 </div>
 
@@ -398,7 +395,7 @@ export default function ArticlesPage() {
                                 <span className="text-xs font-semibold text-ink">{comment.authorId?.name || 'Builder'}</span>
                                 {comment.authorId?.roleBadge && <span className="text-[10px] text-muted">{comment.authorId.roleBadge}</span>}
                                 {canRemove && (
-                                  <button onClick={() => handleCommentDelete(article._id, comment._id)} className="ml-auto text-[11px] text-muted hover:text-red-600">Delete</button>
+                                  <button aria-label="Delete comment" onClick={() => handleCommentDelete(article._id, comment._id)} className="ml-auto text-muted hover:text-red-600"><Trash2 size={14} /></button>
                                 )}
                               </div>
                               <p className="mt-0.5 whitespace-pre-wrap text-sm text-ink">{comment.text}</p>
@@ -414,10 +411,10 @@ export default function ArticlesPage() {
                         value={commentDrafts[article._id] || ''}
                         onChange={(event) => setCommentDrafts((current) => ({ ...current, [article._id]: event.target.value }))}
                         placeholder="Write a comment..."
-                        className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                        className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
                       />
-                      <button type="submit" disabled={commentSaving === article._id || !commentDrafts[article._id]?.trim()} className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
-                        Send
+                      <button type="submit" aria-label="Send comment" disabled={commentSaving === article._id || !commentDrafts[article._id]?.trim()} className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white hover:bg-accent-hover disabled:opacity-50">
+                        <Send size={17} />
                       </button>
                     </form>
                   </section>
@@ -425,24 +422,6 @@ export default function ArticlesPage() {
               </article>
             );
           })}
-          </div>
-          <aside className="sticky top-6 hidden space-y-4 lg:block">
-            <section className="vibe-glow rounded-[1.65rem] border border-line bg-surface p-6" style={{ '--vibe-color': '#FF5C35' }}>
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">The build log</p>
-              <h2 className="mt-3 font-display text-2xl font-bold leading-tight text-ink">Progress is a story, too.</h2>
-              <p className="mt-2 text-sm leading-6 text-muted">Write the thing you wish you could have read before you started.</p>
-              <button onClick={() => (user ? setShowCreate(true) : navigate('/auth'))} className="mt-5 w-full rounded-full bg-accent px-4 py-3 text-sm font-bold text-accent-ink transition active:scale-[0.98]">
-                Publish a field note ↗
-              </button>
-            </section>
-            <section className="rounded-[1.65rem] border border-line bg-elevated p-5">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Around the clubhouse</p>
-              <div className="mt-4 space-y-3 text-sm">
-                <Link to="/" className="flex items-center justify-between text-ink hover:text-accent"><span>Find a room</span><span>↗</span></Link>
-                <Link to="/ai" className="flex items-center justify-between text-ink hover:text-accent"><span>Ask the co-pilot</span><span>↗</span></Link>
-              </div>
-            </section>
-          </aside>
         </div>
       )}
 
