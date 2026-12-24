@@ -95,11 +95,31 @@ router.get('/', optionalAuth, async (req, res, next) => {
     const groups = await Group.find(filter)
       .sort({ createdAt: -1 })
       .limit(50)
-      .populate('creatorId', 'name vibeTag skills')
+      .populate('creatorId', 'name vibeTag skills avatarColor roleBadge location currentlyBuilding')
       .lean();
 
     const groupIds = groups.map((g) => g._id);
     const counts = await getMemberCounts(groupIds);
+    const acceptedMemberships = groupIds.length
+      ? await Membership.find({ groupId: { $in: groupIds }, status: 'accepted' })
+          .sort({ createdAt: 1 })
+          .populate('userId', 'name avatarColor')
+          .lean()
+      : [];
+    const previews = new Map();
+    for (const membership of acceptedMemberships) {
+      const key = String(membership.groupId);
+      if (!membership.userId) continue;
+      const groupPreviews = previews.get(key) || [];
+      if (groupPreviews.length < 4) {
+        groupPreviews.push({
+          _id: membership.userId._id,
+          name: membership.userId.name,
+          avatarColor: membership.userId.avatarColor,
+        });
+        previews.set(key, groupPreviews);
+      }
+    }
 
     const statusMap = new Map();
     if (req.user && groupIds.length) {
@@ -119,6 +139,7 @@ router.get('/', optionalAuth, async (req, res, next) => {
       return {
         ...g,
         memberCount: counts.get(String(g._id)) || 0,
+        memberPreviews: previews.get(String(g._id)) || [],
         myStatus: statusMap.get(String(g._id)) || null,
         isCreator: Boolean(req.user && String(creatorObjId) === String(req.user._id)),
       };
@@ -172,7 +193,7 @@ router.post('/', requireAuth, async (req, res, next) => {
     });
 
     const populated = await Group.findById(group._id)
-      .populate('creatorId', 'name vibeTag skills')
+      .populate('creatorId', 'name vibeTag skills avatarColor roleBadge location currentlyBuilding')
       .lean();
 
     emitGroupUpdate(req, { groupId: group._id, creatorId: req.user._id });
@@ -197,7 +218,7 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
     }
 
     const group = await Group.findById(req.params.id)
-      .populate('creatorId', 'name vibeTag skills bio')
+      .populate('creatorId', 'name vibeTag skills bio avatarColor roleBadge location currentlyBuilding')
       .lean();
     if (!group) {
       return res.status(404).json({ error: 'Group not found.' });
@@ -229,7 +250,7 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
           status: 'accepted',
         })
           .sort({ createdAt: 1 })
-          .populate('userId', 'name skills vibeTag bio')
+          .populate('userId', 'name skills vibeTag bio avatarColor roleBadge location currentlyBuilding')
           .lean();
 
         members = accepted
@@ -240,6 +261,10 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
             skills: m.userId.skills,
             vibeTag: m.userId.vibeTag,
             bio: m.userId.bio,
+            avatarColor: m.userId.avatarColor,
+            roleBadge: m.userId.roleBadge,
+            location: m.userId.location,
+            currentlyBuilding: m.userId.currentlyBuilding,
             joinedAt: m.createdAt,
             isCreator: String(m.userId._id) === String(creatorObjId),
           }));
@@ -426,7 +451,7 @@ router.get('/:id/requests', requireAuth, async (req, res, next) => {
 
     const requests = await Membership.find(filter)
       .sort({ createdAt: 1 })
-      .populate('userId', 'name skills vibeTag bio')
+      .populate('userId', 'name skills vibeTag bio avatarColor roleBadge location currentlyBuilding')
       .lean();
 
     return res.json({ requests });
@@ -562,7 +587,7 @@ router.get('/:id/messages', requireAuth, async (req, res, next) => {
     const rows = await Message.find({ groupId: req.params.id })
       .sort({ createdAt: -1 })
       .limit(50)
-      .populate('senderId', 'name vibeTag')
+      .populate('senderId', 'name vibeTag avatarColor')
       .lean();
 
     return res.json({ messages: rows.reverse() });

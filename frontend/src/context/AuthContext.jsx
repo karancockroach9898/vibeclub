@@ -10,6 +10,7 @@ export function AuthProvider({ children }) {
   const [bannedMessage, setBannedMessage] = useState('');
   const [socket, setSocket] = useState(null);
   const [socketConnected, setSocketConnected] = useState(false);
+  const [onlineUsers, setOnlineUsers] = useState(() => new Set());
 
   const logout = useCallback(() => {
     setToken('');
@@ -57,6 +58,9 @@ export function AuthProvider({ children }) {
 
     const onConnect = () => setSocketConnected(true);
     const onDisconnect = () => setSocketConnected(false);
+    const onPresenceUsers = (userIds) => {
+      setOnlineUsers(new Set(Array.isArray(userIds) ? userIds.map(String) : []));
+    };
     const onConnectError = (err) => {
       setSocketConnected(false);
       if (err?.message === 'Account is banned') {
@@ -68,13 +72,16 @@ export function AuthProvider({ children }) {
 
     s.on('connect', onConnect);
     s.on('disconnect', onDisconnect);
+    s.on('presence:users', onPresenceUsers);
     s.on('connect_error', onConnectError);
 
     return () => {
       s.off('connect', onConnect);
       s.off('disconnect', onDisconnect);
+      s.off('presence:users', onPresenceUsers);
       s.off('connect_error', onConnectError);
       s.disconnect();
+      setOnlineUsers(new Set());
       setSocket(null);
       setSocketConnected(false);
     };
@@ -116,6 +123,7 @@ export function AuthProvider({ children }) {
     loadMe,
     socket,
     socketConnected,
+    onlineUsers,
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

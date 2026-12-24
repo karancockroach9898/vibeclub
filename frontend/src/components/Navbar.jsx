@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { MobileInstallBanner, useInstallPrompt } from './InstallPrompt';
+import Avatar from './Avatar';
 
 function BrandMark({ size = 24 }) {
   return (
@@ -118,12 +119,11 @@ export default function Navbar() {
     { to: '/', label: 'Explore', shortLabel: 'Explore', icon: IconExplore, end: true },
     { to: '/articles', label: 'Articles', shortLabel: 'Articles', icon: IconArticles },
     { to: '/ai', label: 'AI Co-Pilot', shortLabel: 'AI', icon: IconAi },
+    ...(user ? [{ to: '/profile', label: 'Profile', shortLabel: 'Profile', icon: IconProfile }] : []),
     ...(user?.role === 'admin'
       ? [{ to: '/admin', label: 'Admin', shortLabel: 'Admin', icon: IconAdmin }]
       : []),
   ];
-
-  const initial = (user?.name || 'V').trim().charAt(0).toUpperCase();
 
   function handleLogout() {
     setMenuOpen(false);
@@ -186,9 +186,7 @@ export default function Navbar() {
           {user ? (
             <div className="rounded-xl border border-line bg-canvas p-2.5">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent">
-                  {initial}
-                </div>
+                <Avatar user={user} size="sm" showOnline />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-xs font-semibold text-ink">{user.name}</div>
                   <div className="truncate text-[11px] text-muted">
@@ -267,8 +265,8 @@ export default function Navbar() {
             onClick={() => setMenuOpen(true)}
             className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium text-muted"
           >
-            <IconProfile />
-            <span>{user ? 'Profile' : 'Menu'}</span>
+            <span className="flex h-[18px] w-[18px] items-center justify-center text-base leading-none">···</span>
+            <span>Menu</span>
           </button>
         </div>
       </nav>
@@ -284,9 +282,7 @@ export default function Navbar() {
           >
             {user ? (
               <div className="mb-4 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent">
-                  {initial}
-                </div>
+                <Avatar user={user} size="md" showOnline />
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold text-ink">{user.name}</div>
                   <div className="truncate text-xs text-muted">

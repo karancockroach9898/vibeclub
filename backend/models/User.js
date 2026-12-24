@@ -37,6 +37,30 @@ const userSchema = new mongoose.Schema(
       default: '',
       maxlength: 500,
     },
+    currentlyBuilding: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: 160,
+    },
+    location: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: 100,
+    },
+    roleBadge: {
+      type: String,
+      trim: true,
+      default: 'Builder',
+      maxlength: 40,
+    },
+    avatarColor: {
+      type: String,
+      trim: true,
+      default: '#0F766E',
+      maxlength: 7,
+    },
     role: {
       type: String,
       enum: ['user', 'admin'],

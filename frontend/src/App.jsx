@@ -9,6 +9,7 @@ import GroupRoomPage from './pages/GroupRoomPage';
 import ArticlesPage from './pages/ArticlesPage';
 import AiPage from './pages/AiPage';
 import AdminPage from './pages/AdminPage';
+import ProfilePage from './pages/ProfilePage';
 
 function AppRoutes() {
   const { loading } = useAuth();
@@ -30,6 +31,7 @@ function AppRoutes() {
           <Route path="/articles" element={<ArticlesPage />} />
           <Route path="/ai" element={<AiPage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

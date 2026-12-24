@@ -1,0 +1,37 @@
+import { useAuth } from '../context/AuthContext';
+
+const SIZE_CLASSES = {
+  xs: 'h-7 w-7 text-[10px]',
+  sm: 'h-8 w-8 text-xs',
+  md: 'h-10 w-10 text-sm',
+  lg: 'h-16 w-16 text-xl',
+};
+
+export default function Avatar({ user, size = 'md', showOnline = false }) {
+  const { onlineUsers } = useAuth();
+  const name = user?.name || 'Builder';
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('') || 'B';
+  const isOnline = showOnline && user?._id && onlineUsers.has(String(user._id));
+
+  return (
+    <span
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ring-2 ring-surface ${SIZE_CLASSES[size] || SIZE_CLASSES.md}`}
+      style={{ backgroundColor: user?.avatarColor || '#0F766E' }}
+      aria-label={name}
+      title={name}
+    >
+      {initials}
+      {isOnline && (
+        <span
+          className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-emerald-500"
+          aria-label="Online"
+        />
+      )}
+    </span>
+  );
+}

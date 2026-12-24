@@ -6,6 +6,11 @@ const Message = require('./models/Message');
 
 const callPresence = new Map();
 const callPeers = new Map();
+const onlineUsers = new Map();
+
+function broadcastOnlineUsers(io) {
+  io.emit('presence:users', Array.from(onlineUsers.keys()));
+}
 
 function getCallCount(groupId) {
   const usersMap = callPresence.get(String(groupId));
@@ -93,7 +98,7 @@ async function verifyMember(userId, groupId) {
   if (!mongoose.isValidObjectId(groupId)) {
     return { ok: false, error: 'Invalid group id.' };
   }
-  const user = await User.findById(userId).select('isBanned name vibeTag').lean();
+  const user = await User.findById(userId).select('isBanned name vibeTag avatarColor').lean();
   if (!user) return { ok: false, error: 'User not found.' };
   if (user.isBanned) return { ok: false, error: 'Account is banned.' };
 
@@ -141,6 +146,8 @@ function setupSocket(io) {
     const joinedCalls = new Set();
     const userId = String(socket.user._id?._id || socket.user._id);
     socket.join(`user:${userId}`);
+    onlineUsers.set(userId, (onlineUsers.get(userId) || 0) + 1);
+    broadcastOnlineUsers(io);
 
     socket.on('room:join', async ({ groupId } = {}, ack) => {
       try {
@@ -201,6 +208,7 @@ function setupSocket(io) {
             _id: check.user._id,
             name: check.user.name,
             vibeTag: check.user.vibeTag,
+            avatarColor: check.user.avatarColor,
           },
         };
 
@@ -304,6 +312,10 @@ function setupSocket(io) {
     });
 
     socket.on('disconnect', () => {
+      const socketCount = onlineUsers.get(userId) || 0;
+      if (socketCount <= 1) onlineUsers.delete(userId);
+      else onlineUsers.set(userId, socketCount - 1);
+      broadcastOnlineUsers(io);
       for (const gKey of joinedCalls) {
         const { remainingSocketIds } = removeFromCall(gKey, socket.user._id, socket.id);
         notifyPeerLeft(io, gKey, socket.id, remainingSocketIds);

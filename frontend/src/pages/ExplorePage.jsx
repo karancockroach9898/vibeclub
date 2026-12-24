@@ -4,17 +4,18 @@ import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
+import Avatar from '../components/Avatar';
 
 const STAGES = ['Idea', 'Building', 'Launched'];
 
 function stageBadge(stage) {
-  if (stage === 'Launched') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  if (stage === 'Building') return 'bg-amber-50 text-amber-700 border-amber-200';
-  return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+  if (stage === 'Launched') return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900';
+  if (stage === 'Building') return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900';
+  return 'bg-accent-soft text-accent border-line';
 }
 
 export default function ExplorePage() {
-  const { user, socket } = useAuth();
+  const { user, socket, onlineUsers } = useAuth();
   const navigate = useNavigate();
 
   const [groups, setGroups] = useState([]);
@@ -205,12 +206,12 @@ export default function ExplorePage() {
             return (
               <div
                 key={group._id}
-                className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                className="flex flex-col rounded-2xl border border-line bg-surface p-4 transition-shadow hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-2">
                   <Link
                     to={`/groups/${group._id}`}
-                    className="text-base font-semibold text-slate-900 hover:text-indigo-600"
+                    className="text-base font-semibold text-ink hover:text-accent"
                   >
                     {group.title}
                   </Link>
@@ -223,30 +224,40 @@ export default function ExplorePage() {
                   </span>
                 </div>
 
-                <p className="mt-2 line-clamp-3 flex-1 text-sm text-slate-600">
+                <p className="mt-2 line-clamp-3 flex-1 text-sm text-muted">
                   {group.description}
                 </p>
 
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                  <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
+                  <span className="rounded-full border border-line bg-canvas px-2.5 py-1 font-medium text-ink">
                     #{group.vibeTag}
                   </span>
-                  <span>
-                    {group.memberCount}/{group.maxMembers} members
-                  </span>
-                  <span
-                    className={`font-medium ${
-                      group.isOpen && !full ? 'text-emerald-600' : 'text-slate-400'
-                    }`}
-                  >
+                  <span className={`rounded-full border px-2.5 py-1 font-medium ${group.isOpen && !full ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-line bg-canvas text-muted'}`}>
                     {group.isOpen ? (full ? 'Full' : 'Open') : 'Closed'}
                   </span>
+                  <span className="rounded-full border border-line bg-canvas px-2.5 py-1">{group.memberCount}/{group.maxMembers} members</span>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                  <span className="truncate text-xs text-slate-500">
-                    by {group.creatorId?.name || 'Unknown'}
-                  </span>
+                <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex -space-x-2">
+                      {(group.memberPreviews || []).slice(0, 4).map((member) => (
+                        <Avatar key={member._id} user={member} size="sm" showOnline />
+                      ))}
+                    </div>
+                    <span className="whitespace-nowrap text-xs text-muted">
+                      <span className="font-medium text-ink">{(group.memberPreviews || []).filter((member) => onlineUsers.has(String(member._id))).length}</span> online
+                    </span>
+                  </div>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Avatar user={group.creatorId} size="xs" />
+                    <span className="truncate text-xs text-muted">
+                      {group.creatorId?.name || 'Unknown'}{group.creatorId?.roleBadge ? ` · ${group.creatorId.roleBadge}` : ''}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {user && (
                       <button
@@ -257,7 +268,7 @@ export default function ExplorePage() {
                             label: group.title,
                           })
                         }
-                        className="text-xs text-slate-400 hover:text-red-600"
+                        className="text-xs text-muted hover:text-red-600"
                       >
                         Report
                       </button>
@@ -266,23 +277,23 @@ export default function ExplorePage() {
                     {group.myStatus === 'accepted' ? (
                       <Link
                         to={`/groups/${group._id}`}
-                        className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+                        className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
                       >
                         Open Room
                       </Link>
                     ) : group.myStatus === 'pending' ? (
-                      <span className="rounded-md bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700">
+                      <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
                         Pending
                       </span>
                     ) : canJoin && group.isOpen && !full ? (
                       <button
                         onClick={() => handleJoinClick(group)}
-                        className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+                        className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
                       >
                         Request Join
                       </button>
                     ) : (
-                      <span className="rounded-md bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-400">
+                      <span className="rounded-lg bg-canvas px-3 py-1.5 text-xs font-medium text-muted">
                         {full ? 'Full' : 'Closed'}
                       </span>
                     )}

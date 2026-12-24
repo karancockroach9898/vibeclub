@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
+import Avatar from '../components/Avatar';
 
 const RTC_CONFIG = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
@@ -748,6 +749,7 @@ export default function GroupRoomPage() {
                           className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}
                         >
                           <div className="mb-0.5 flex items-center gap-2 text-xs text-slate-500">
+                            <Avatar user={m.senderId} size="xs" showOnline />
                             <span className="font-medium text-slate-700">
                               {m.senderId?.name || 'Member'}
                             </span>
@@ -905,14 +907,17 @@ export default function GroupRoomPage() {
                       className="rounded-lg border border-slate-200 bg-slate-50 p-3"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <div className="font-medium text-slate-900">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 font-medium text-slate-900">
+                            <Avatar user={reqItem.userId} size="sm" showOnline />
+                            <span>
                             {reqItem.userId?.name || 'User'}
                             {reqItem.userId?.vibeTag && (
                               <span className="ml-2 text-xs font-normal text-indigo-600">
                                 #{reqItem.userId.vibeTag}
                               </span>
                             )}
+                            </span>
                           </div>
                           {reqItem.userId?.skills?.length > 0 && (
                             <div className="mt-1 flex flex-wrap gap-1">
@@ -962,7 +967,9 @@ export default function GroupRoomPage() {
                   key={m._id}
                   className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5 last:border-0 last:pb-0"
                 >
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <Avatar user={m} size="sm" showOnline />
+                    <div className="min-w-0">
                     <div className="truncate text-sm font-medium text-slate-900">
                       {m.name}
                       {m.isCreator && (
@@ -977,6 +984,7 @@ export default function GroupRoomPage() {
                         {m.skills.join(', ')}
                       </div>
                     )}
+                    </div>
                   </div>
                   {!m.isCreator && (group.isCreator || String(m._id) === String(user._id)) && (
                     <button

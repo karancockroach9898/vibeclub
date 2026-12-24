@@ -32,8 +32,8 @@ export default function JoinGroupModal({ group, onClose, onJoined }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-xl border border-line bg-surface p-5">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
+      <div className="w-full max-w-md rounded-t-2xl border border-line bg-surface p-5 pb-safe sm:rounded-2xl">
         <h2 className="text-lg font-semibold text-ink">Request to join</h2>
         <p className="mt-1 text-sm text-muted">{group.title}</p>
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
