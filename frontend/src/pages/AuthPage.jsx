@@ -48,17 +48,28 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-5 flex gap-2 rounded-lg bg-slate-100 p-1">
+    <div className="mx-auto max-w-md px-4 py-10">
+      <div className="mb-5 text-center">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">
+          {mode === 'login' ? 'Welcome back' : 'Join VibeClub'}
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          {mode === 'login'
+            ? 'Jump back into your startup squads and live rooms.'
+            : 'Find builders, ship MVPs, and grow together.'}
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-line bg-surface p-6">
+        <div className="mb-5 flex gap-1.5 rounded-lg border border-line bg-canvas p-1">
           <button
             type="button"
             onClick={() => {
               setMode('login');
               setError('');
             }}
-            className={`flex-1 rounded-md py-1.5 text-sm font-medium ${
-              mode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+            className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${
+              mode === 'login' ? 'bg-surface text-ink border border-line' : 'text-muted hover:text-ink'
             }`}
           >
             Log in
@@ -69,8 +80,8 @@ export default function AuthPage() {
               setMode('signup');
               setError('');
             }}
-            className={`flex-1 rounded-md py-1.5 text-sm font-medium ${
-              mode === 'signup' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+            className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${
+              mode === 'signup' ? 'bg-surface text-ink border border-line' : 'text-muted hover:text-ink'
             }`}
           >
             Sign up
@@ -78,7 +89,7 @@ export default function AuthPage() {
         </div>
 
         {(bannedMessage || error) && (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
             {error || bannedMessage}
           </div>
         )}
@@ -86,55 +97,55 @@ export default function AuthPage() {
         <form onSubmit={handleSubmit} className="space-y-3">
           {mode === 'signup' && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Full name</label>
+              <label className="mb-1 block text-xs font-medium text-muted">Full name</label>
               <input
                 type="text"
                 required
                 value={form.name}
                 onChange={(e) => update('name', e.target.value)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               />
             </div>
           )}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Email</label>
+            <label className="mb-1 block text-xs font-medium text-muted">Email</label>
             <input
               type="email"
               required
               value={form.email}
               onChange={(e) => update('email', e.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Password</label>
+            <label className="mb-1 block text-xs font-medium text-muted">Password</label>
             <input
               type="password"
               required
               minLength={6}
               value={form.password}
               onChange={(e) => update('password', e.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
             />
           </div>
 
           {mode === 'signup' && (
             <>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">Vibe tag</label>
+                  <label className="mb-1 block text-xs font-medium text-muted">Vibe tag</label>
                   <input
                     type="text"
                     placeholder="e.g., Builder"
                     value={form.vibeTag}
                     onChange={(e) => update('vibeTag', e.target.value)}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-muted">
                     Skills (comma-sep)
                   </label>
                   <input
@@ -142,19 +153,19 @@ export default function AuthPage() {
                     placeholder="React, Node, AI"
                     value={form.skills}
                     onChange={(e) => update('skills', e.target.value)}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">Bio</label>
+                <label className="mb-1 block text-xs font-medium text-muted">Bio</label>
                 <textarea
                   rows={2}
                   maxLength={500}
                   value={form.bio}
                   onChange={(e) => update('bio', e.target.value)}
                   placeholder="What are you building or looking to join?"
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                 />
               </div>
             </>
@@ -163,7 +174,7 @@ export default function AuthPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-md bg-indigo-600 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="w-full rounded-lg bg-accent py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
           >
             {submitting
               ? 'Please wait...'

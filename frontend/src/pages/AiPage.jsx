@@ -37,14 +37,14 @@ export default function AiPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 text-center">
-        <div className="rounded-xl border border-slate-200 bg-white p-8">
-          <h1 className="text-xl font-bold text-slate-900">AI Co-Pilot</h1>
-          <p className="mt-2 text-sm text-slate-600">
+        <div className="rounded-xl border border-line bg-surface p-8">
+          <h1 className="text-xl font-bold text-ink">AI Co-Pilot</h1>
+          <p className="mt-2 text-sm text-muted">
             Sign in to match with open startup groups or generate a 3-step MVP plan.
           </p>
           <Link
             to="/auth"
-            className="mt-4 inline-block rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            className="mt-4 inline-block rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
           >
             Sign in
           </Link>
@@ -55,12 +55,12 @@ export default function AiPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
-      <h1 className="text-2xl font-bold text-slate-900">AI Co-Pilot</h1>
-      <p className="text-sm text-slate-600">
-        Powered by Gemini via the VibeClub backend (API key stays server-side).
+      <h1 className="text-2xl font-bold tracking-tight text-ink">AI Co-Pilot</h1>
+      <p className="text-sm text-muted">
+        Match with open squads or turn a rough idea into a 7-day execution plan.
       </p>
 
-      <div className="mt-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="mt-5 rounded-xl border border-line bg-surface p-5">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -69,10 +69,10 @@ export default function AiPage() {
               setError('');
               setReply('');
             }}
-            className={`rounded-md px-3.5 py-1.5 text-sm font-medium ${
+            className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
               mode === 'match'
-                ? 'bg-slate-900 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                ? 'bg-accent-soft text-accent'
+                : 'border border-line bg-canvas text-muted hover:text-ink'
             }`}
           >
             Match Groups
@@ -85,10 +85,10 @@ export default function AiPage() {
               setReply('');
               setOpenGroups([]);
             }}
-            className={`rounded-md px-3.5 py-1.5 text-sm font-medium ${
+            className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
               mode === 'startup'
-                ? 'bg-slate-900 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                ? 'bg-accent-soft text-accent'
+                : 'border border-line bg-canvas text-muted hover:text-ink'
             }`}
           >
             Startup Helper
@@ -106,10 +106,10 @@ export default function AiPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setAction(item.id)}
-                className={`rounded-full border px-3 py-1 font-medium ${
+                className={`rounded-full border px-3 py-1 font-medium transition-colors ${
                   action === item.id
-                    ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-line text-muted hover:text-ink'
                 }`}
               >
                 {item.label}
@@ -129,14 +129,14 @@ export default function AiPage() {
                 ? 'e.g., I am a React + Python builder looking for an early AI or fintech team.'
                 : 'e.g., A hyperlocal tool for college hostels to split bulk grocery orders.'
             }
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
           />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-slate-400">{query.length}/1000</span>
+            <span className="text-xs text-muted">{query.length}/1000</span>
             <button
               type="submit"
               disabled={loading || !query.trim()}
-              className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
             >
               {loading ? 'Thinking...' : mode === 'match' ? 'Find Matches' : 'Generate'}
             </button>
@@ -144,17 +144,17 @@ export default function AiPage() {
         </form>
 
         {error && (
-          <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          <div className="mt-4 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-300">
             {error}
           </div>
         )}
 
         {reply && (
-          <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Gemini Response
+          <div className="mt-5 rounded-xl border border-line bg-canvas p-4">
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+              Co-Pilot Response
             </div>
-            <div className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+            <div className="whitespace-pre-wrap text-sm leading-relaxed text-ink">
               {reply}
             </div>
           </div>
@@ -162,7 +162,7 @@ export default function AiPage() {
 
         {openGroups.length > 0 && (
           <div className="mt-5">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
               Open Groups Checked
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -170,15 +170,15 @@ export default function AiPage() {
                 <Link
                   key={g._id}
                   to={`/groups/${g._id}`}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm hover:border-indigo-300"
+                  className="flex items-center justify-between rounded-xl border border-line bg-canvas px-3 py-2 text-sm transition-colors hover:border-accent"
                 >
                   <div className="min-w-0">
-                    <div className="truncate font-medium text-slate-900">{g.title}</div>
-                    <div className="text-xs text-slate-500">
+                    <div className="truncate font-medium text-ink">{g.title}</div>
+                    <div className="text-xs text-muted">
                       #{g.vibeTag} · {g.stage}
                     </div>
                   </div>
-                  <span className="shrink-0 text-xs font-medium text-emerald-700">
+                  <span className="shrink-0 text-xs font-medium text-accent">
                     {g.spotsLeft} left
                   </span>
                 </Link>

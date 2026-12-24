@@ -1,71 +1,346 @@
+import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { MobileInstallBanner, useInstallPrompt } from './InstallPrompt';
+
+function BrandMark({ size = 24 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <rect width="28" height="28" rx="8" fill="var(--accent)" />
+      <path
+        d="M7.5 10L11.5 18.5L15.5 10"
+        stroke="#FFFFFF"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M21 11.4A4.2 4.2 0 1 0 21 17"
+        stroke="#FFFFFF"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function IconExplore() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8" />
+    </svg>
+  );
+}
+
+function IconArticles() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+      <path d="M8 7h8M8 11h6" />
+    </svg>
+  );
+}
+
+function IconAi() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+      <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z" />
+    </svg>
+  );
+}
+
+function IconAdmin() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+function IconProfile() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20a8 8 0 0 1 16 0" />
+    </svg>
+  );
+}
+
+function IconSun() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+    </svg>
+  );
+}
+
+function IconMoon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  );
+}
+
+function IconDownload() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3v12m0 0-4-4m4 4 4-4" />
+      <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+    </svg>
+  );
+}
+
+function IconLogout() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
+  );
+}
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
+  const { canInstall, promptInstall } = useInstallPrompt();
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const navClass = ({ isActive }) =>
-    `px-3 py-1.5 rounded-md text-sm font-medium ${
-      isActive ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-    }`;
+  const navItems = [
+    { to: '/', label: 'Explore', shortLabel: 'Explore', icon: IconExplore, end: true },
+    { to: '/articles', label: 'Articles', shortLabel: 'Articles', icon: IconArticles },
+    { to: '/ai', label: 'AI Co-Pilot', shortLabel: 'AI', icon: IconAi },
+    ...(user?.role === 'admin'
+      ? [{ to: '/admin', label: 'Admin', shortLabel: 'Admin', icon: IconAdmin }]
+      : []),
+  ];
+
+  const initial = (user?.name || 'V').trim().charAt(0).toUpperCase();
 
   function handleLogout() {
+    setMenuOpen(false);
     logout();
     navigate('/auth');
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <div className="flex items-center gap-6">
-          <Link to="/" className="text-lg font-bold tracking-tight text-slate-900">
-            Vibe<span className="text-indigo-600">Club</span>
+    <>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[220px] flex-col border-r border-line bg-surface md:flex">
+        <div className="flex h-14 items-center px-4">
+          <Link to="/" className="flex items-center gap-2.5 text-[15px] font-bold tracking-tight text-ink">
+            <BrandMark size={26} />
+            <span>VibeClub</span>
           </Link>
-          <nav className="flex items-center gap-1">
-            <NavLink to="/" end className={navClass}>
-              Explore
-            </NavLink>
-            <NavLink to="/articles" className={navClass}>
-              Articles
-            </NavLink>
-            <NavLink to="/ai" className={navClass}>
-              AI
-            </NavLink>
-            {user?.role === 'admin' && (
-              <NavLink to="/admin" className={navClass}>
-                Admin
-              </NavLink>
-            )}
-          </nav>
         </div>
 
-        <div className="flex items-center gap-3">
+        <nav className="flex-1 space-y-1 px-3 py-2">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-accent-soft text-accent'
+                      : 'text-muted hover:bg-canvas hover:text-ink'
+                  }`
+                }
+              >
+                <Icon />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="space-y-2 border-t border-line p-3">
+          {canInstall && (
+            <button
+              onClick={promptInstall}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
+            >
+              <IconDownload />
+              <span>Install App</span>
+            </button>
+          )}
+
+          <button
+            onClick={toggleTheme}
+            className="flex w-full items-center justify-between rounded-lg border border-line bg-canvas px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:text-ink"
+          >
+            <span>{isDark ? 'Late Night' : 'Warm Studio'}</span>
+            {isDark ? <IconSun /> : <IconMoon />}
+          </button>
+
           {user ? (
-            <>
-              <div className="hidden text-right sm:block">
-                <div className="text-sm font-medium text-slate-900">{user.name}</div>
-                <div className="text-xs text-slate-500">
-                  {user.vibeTag || user.role}
+            <div className="rounded-xl border border-line bg-canvas p-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent">
+                  {initial}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-semibold text-ink">{user.name}</div>
+                  <div className="truncate text-[11px] text-muted">
+                    {user.vibeTag ? `#${user.vibeTag}` : user.role}
+                  </div>
                 </div>
               </div>
               <button
                 onClick={handleLogout}
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-surface py-1.5 text-xs font-medium text-muted transition-colors hover:text-red-600 dark:hover:text-red-400"
               >
-                Log out
+                <IconLogout />
+                <span>Log out</span>
               </button>
-            </>
+            </div>
           ) : (
             <Link
               to="/auth"
-              className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+              className="block w-full rounded-lg bg-accent py-2 text-center text-sm font-medium text-white transition-colors hover:bg-accent-hover"
             >
               Sign in
             </Link>
           )}
         </div>
-      </div>
-    </header>
+      </aside>
+
+      <header className="sticky top-0 z-30 border-b border-line bg-surface md:hidden">
+        <div className="flex h-13 items-center justify-between px-4 py-2.5">
+          <Link to="/" className="flex items-center gap-2 text-base font-bold tracking-tight text-ink">
+            <BrandMark size={24} />
+            <span>VibeClub</span>
+          </Link>
+          <div className="flex items-center gap-1.5">
+            {canInstall && (
+              <button
+                onClick={promptInstall}
+                className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-xs font-medium text-white"
+              >
+                <IconDownload />
+                <span>Install</span>
+              </button>
+            )}
+            <button
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="rounded-lg border border-line bg-canvas p-1.5 text-muted hover:text-ink"
+            >
+              {isDark ? <IconSun /> : <IconMoon />}
+            </button>
+          </div>
+        </div>
+        <MobileInstallBanner />
+      </header>
+
+      <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface md:hidden">
+        <div className="flex h-14 items-center justify-around px-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `flex flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium transition-colors ${
+                    isActive ? 'text-accent' : 'text-muted'
+                  }`
+                }
+              >
+                <Icon />
+                <span>{item.shortLabel}</span>
+              </NavLink>
+            );
+          })}
+          <button
+            onClick={() => setMenuOpen(true)}
+            className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium text-muted"
+          >
+            <IconProfile />
+            <span>{user ? 'Profile' : 'Menu'}</span>
+          </button>
+        </div>
+      </nav>
+
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-black/50 md:hidden"
+          onClick={() => setMenuOpen(false)}
+        >
+          <div
+            className="pb-safe w-full rounded-t-xl border-t border-line bg-surface p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {user ? (
+              <div className="mb-4 flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent">
+                  {initial}
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold text-ink">{user.name}</div>
+                  <div className="truncate text-xs text-muted">
+                    {user.email} · {user.vibeTag ? `#${user.vibeTag}` : user.role}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="mb-4 text-sm font-semibold text-ink">Welcome to VibeClub</div>
+            )}
+
+            <div className="space-y-2">
+              <button
+                onClick={toggleTheme}
+                className="flex w-full items-center justify-between rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm font-medium text-ink"
+              >
+                <span>Theme: {isDark ? 'Late Night Builder' : 'Warm Studio'}</span>
+                {isDark ? <IconSun /> : <IconMoon />}
+              </button>
+
+              {canInstall && (
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    promptInstall();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent py-2.5 text-sm font-medium text-white"
+                >
+                  <IconDownload />
+                  <span>Install VibeClub App</span>
+                </button>
+              )}
+
+              {user ? (
+                <button
+                  onClick={handleLogout}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 py-2.5 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                >
+                  <IconLogout />
+                  <span>Log out</span>
+                </button>
+              ) : (
+                <Link
+                  to="/auth"
+                  onClick={() => setMenuOpen(false)}
+                  className="block w-full rounded-lg bg-accent py-2.5 text-center text-sm font-medium text-white"
+                >
+                  Sign in / Sign up
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
