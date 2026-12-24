@@ -6,7 +6,9 @@ import { apiFetch } from '../lib/api';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import Avatar from '../components/Avatar';
+import ConfirmDialog from '../components/ConfirmDialog';
 import Skeleton from '../components/Skeleton';
+import { useToast } from '../components/Toast';
 
 const RTC_CONFIG = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
@@ -82,6 +84,7 @@ export default function GroupRoomPage() {
   const { id } = useParams();
   const { user, socket, socketConnected } = useAuth();
   const navigate = useNavigate();
+  const showToast = useToast();
 
   const [group, setGroup] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -110,6 +113,8 @@ export default function GroupRoomPage() {
   const [activeTab, setActiveTab] = useState('chat');
   const [joinOpen, setJoinOpen] = useState(false);
   const [reportTarget, setReportTarget] = useState(null);
+  const [removeTarget, setRemoveTarget] = useState(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
 
   const socketRef = useRef(null);
   const chatEndRef = useRef(null);
@@ -766,16 +771,36 @@ export default function GroupRoomPage() {
       });
       if (String(memberUserId) === String(user._id)) {
         navigate('/explore');
-        return;
+        return true;
       }
       setGroup((prev) => ({
         ...prev,
         memberCount: data.memberCount,
         members: (prev.members || []).filter((m) => String(m._id) !== String(memberUserId)),
       }));
+      return true;
     } catch (err) {
       setError(err.message);
+      return false;
     }
+  }
+
+  function requestRemoveMember(memberUserId) {
+    const member = group?.members?.find((item) => String(item._id) === String(memberUserId));
+    setRemoveTarget({
+      id: memberUserId,
+      name: member?.name || 'this member',
+      isSelf: String(memberUserId) === String(user?._id),
+    });
+  }
+
+  async function confirmRemoveMember() {
+    if (!removeTarget) return;
+    setRemoveBusy(true);
+    const succeeded = await handleRemoveMember(removeTarget.id);
+    if (succeeded && !removeTarget.isSelf) showToast('Member removed from the room.');
+    setRemoveTarget(null);
+    setRemoveBusy(false);
   }
 
   if (loading) {
@@ -1113,12 +1138,12 @@ export default function GroupRoomPage() {
             )}
             {activeTab === 'members' && (
               <div className="p-4 sm:p-6">
-                <MemberRoster group={group} user={user} onRemove={handleRemoveMember} />
+                <MemberRoster group={group} user={user} onRemove={requestRemoveMember} />
               </div>
             )}
           </div>
 
-          {activeTab !== 'members' && <MemberRoster group={group} user={user} onRemove={handleRemoveMember} />}
+          {activeTab !== 'members' && <MemberRoster group={group} user={user} onRemove={requestRemoveMember} />}
         </div>
       )}
 
@@ -1128,6 +1153,18 @@ export default function GroupRoomPage() {
         onJoined={() => setGroup((prev) => ({ ...prev, myStatus: 'pending' }))}
       />
       <ReportModal target={reportTarget} onClose={() => setReportTarget(null)} />
+      <ConfirmDialog
+        open={Boolean(removeTarget)}
+        title={removeTarget?.isSelf ? 'Leave this room?' : 'Remove this member?'}
+        description={removeTarget?.isSelf
+          ? 'You will lose access to this room’s chat and live stage.'
+          : `${removeTarget?.name} will lose access to this room.`}
+        confirmLabel={removeTarget?.isSelf ? 'Leave room' : 'Remove member'}
+        destructive
+        busy={removeBusy}
+        onConfirm={confirmRemoveMember}
+        onClose={() => setRemoveTarget(null)}
+      />
     </div>
   );
 }

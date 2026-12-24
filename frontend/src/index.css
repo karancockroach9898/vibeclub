@@ -92,6 +92,11 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
   button:not(:disabled) {
     transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
   }
@@ -165,6 +170,17 @@
 .dark .chat-bubble-other {
   background-color: #27272A;
   color: #FAFAFA;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .pulse-dot {

@@ -21,8 +21,6 @@ export default function GroupCreatePage() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  if (!user) return <Navigate to="/auth" replace />;
-
   const previewGroup = useMemo(() => ({
     ...form,
     title: form.title || 'Your group title',
@@ -35,6 +33,8 @@ export default function GroupCreatePage() {
     maxMembers: Number(form.maxMembers) || 8,
     isOpen: true,
   }), [form, user]);
+
+  if (!user) return <Navigate to="/auth" replace />;
 
   function updateField(field, value) {
     setForm((current) => ({ ...current, [field]: value }));

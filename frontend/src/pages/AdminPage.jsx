@@ -3,12 +3,15 @@ import { BookOpen, Flag, MessageCircle, Users, UsersRound, UserRound } from 'luc
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import Skeleton from '../components/Skeleton';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { useToast } from '../components/Toast';
 
 const TABS = ['reports', 'users', 'groups', 'articles', 'messages'];
 const STAT_ICONS = [Users, UsersRound, UserRound, MessageCircle, BookOpen, Flag];
 
 export default function AdminPage() {
   const { user, socket } = useAuth();
+  const showToast = useToast();
   const [tab, setTab] = useState('reports');
   const [counts, setCounts] = useState(null);
   const [reports, setReports] = useState([]);
@@ -20,6 +23,8 @@ export default function AdminPage() {
   const [messages, setMessages] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [confirmTarget, setConfirmTarget] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const loadOverview = useCallback(async () => {
     try {
@@ -95,9 +100,9 @@ export default function AdminPage() {
   if (!user || user.role !== 'admin') {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 text-center">
-        <div className="rounded-xl border border-slate-200 bg-white p-8">
-          <h1 className="text-xl font-bold text-slate-900">Admin access required</h1>
-          <p className="mt-2 text-sm text-slate-600">
+        <div className="rounded-xl border border-line bg-surface p-8">
+          <h1 className="text-xl font-bold text-ink">Admin access required</h1>
+          <p className="mt-2 text-sm text-muted">
             This dashboard is restricted to VibeClub administrators.
           </p>
         </div>
@@ -128,9 +133,15 @@ export default function AdminPage() {
     try {
       await apiFetch(path, { method: 'DELETE' });
       await Promise.all([loadTab(true), loadOverview()]);
+      return true;
     } catch (err) {
       setError(err.message);
+      return false;
     }
+  }
+
+  function requestDeleteTarget(type, targetId, label) {
+    setConfirmTarget({ kind: 'delete', type, targetId, label });
   }
 
   async function toggleBan(targetUser) {
@@ -140,9 +151,26 @@ export default function AdminPage() {
         body: { isBanned: !targetUser.isBanned },
       });
       setUsers((prev) => prev.map((u) => (u._id === targetUser._id ? data.user : u)));
+      return true;
     } catch (err) {
       setError(err.message);
+      return false;
     }
+  }
+
+  async function handleConfirmAction() {
+    if (!confirmTarget) return;
+    setConfirmBusy(true);
+    const succeeded = confirmTarget.kind === 'ban'
+      ? await toggleBan(confirmTarget.targetUser)
+      : await deleteTarget(confirmTarget.type, confirmTarget.targetId);
+    if (succeeded) {
+      showToast(confirmTarget.kind === 'ban'
+        ? confirmTarget.targetUser.isBanned ? 'Account unbanned.' : 'Account banned.'
+        : `${confirmTarget.type} deleted.`);
+    }
+    setConfirmTarget(null);
+    setConfirmBusy(false);
   }
 
   const statItems = counts
@@ -158,30 +186,30 @@ export default function AdminPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
-      <h1 className="text-2xl font-extrabold text-slate-900">Admin Monitor</h1>
-      <p className="text-sm text-slate-600">Community metrics, moderation queue, and user controls.</p>
+      <h1 className="text-2xl font-extrabold text-ink">Admin Monitor</h1>
+      <p className="text-sm text-muted">Community metrics, moderation queue, and user controls.</p>
 
       {statItems.length > 0 && (
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {statItems.map((s, index) => {
             const Icon = STAT_ICONS[index];
             return (
-            <div key={s.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-              <div className="flex items-center justify-between"><div className="text-xs font-medium text-slate-500">{s.label}</div><span className="rounded-xl bg-accent-soft p-2 text-accent"><Icon size={17} /></span></div>
-              <div className="mt-2 text-xl font-extrabold text-slate-900">{s.value}</div>
+            <div key={s.label} className="rounded-2xl border border-line bg-surface p-4 shadow-card">
+              <div className="flex items-center justify-between"><div className="text-xs font-medium text-muted">{s.label}</div><span className="rounded-xl bg-accent-soft p-2 text-accent"><Icon size={17} /></span></div>
+              <div className="mt-2 text-xl font-extrabold text-ink">{s.value}</div>
             </div>
             );
           })}
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      <div className="mt-6 flex flex-wrap gap-2 border-b border-line pb-3">
         {TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={`rounded-full px-4 py-2 text-xs font-semibold capitalize ${
-              tab === t ? 'bg-accent text-white' : 'bg-white text-slate-600 hover:bg-slate-100'
+              tab === t ? 'bg-accent text-white' : 'bg-surface text-muted hover:bg-canvas'
             }`}
           >
             {t}
@@ -190,12 +218,13 @@ export default function AdminPage() {
       </div>
 
       {error && (
-        <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
           {error}
+          <button type="button" onClick={() => { loadTab(false); loadOverview(); }} className="font-semibold underline underline-offset-2">Try again</button>
         </div>
       )}
 
-      <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-5">
+      <div className="mt-4 rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">
         {tab === 'reports' && (
           <div>
             <div className="mb-3 flex items-center gap-2 text-xs">
@@ -204,7 +233,7 @@ export default function AdminPage() {
                   key={s || 'all'}
                   onClick={() => setReportFilter(s)}
                   className={`rounded-full px-3 py-1 font-medium capitalize ${
-                    reportFilter === s ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'
+                    reportFilter === s ? 'bg-accent text-white' : 'bg-canvas text-ink'
                   }`}
                 >
                   {s || 'All'}
@@ -214,17 +243,17 @@ export default function AdminPage() {
             {loading ? (
               <div className="space-y-2"><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>
             ) : reports.length === 0 ? (
-              <p className="text-sm text-slate-500">No reports in this view.</p>
+              <p className="text-sm text-muted">No reports in this view.</p>
             ) : (
               <div className="space-y-3">
                 {reports.map((r) => (
                   <div
                     key={r._id}
-                    className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3"
+                    className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-line bg-canvas p-3"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 text-xs">
-                        <span className="rounded bg-white px-2 py-0.5 font-medium uppercase text-slate-700 border border-slate-200">
+                        <span className="rounded border border-line bg-surface px-2 py-0.5 font-medium uppercase text-ink">
                           {r.targetType}
                         </span>
                         <span
@@ -236,27 +265,27 @@ export default function AdminPage() {
                         >
                           {r.status}
                         </span>
-                        <span className="text-slate-500">
+                        <span className="text-muted">
                           by {r.reporterId?.name || 'User'}
                         </span>
                       </div>
-                      <div className="mt-1 truncate text-sm font-medium text-slate-900">
+                      <div className="mt-1 truncate text-sm font-medium text-ink">
                         {r.targetPreview}
                       </div>
-                      <div className="mt-0.5 text-sm text-slate-600">{r.reason}</div>
+                      <div className="mt-0.5 text-sm text-muted">{r.reason}</div>
                     </div>
                     <div className="flex shrink-0 gap-2">
                       <button
                         onClick={() =>
                           resolveReport(r._id, r.status === 'open' ? 'resolved' : 'open')
                         }
-                        className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        className="rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-canvas"
                       >
                         {r.status === 'open' ? 'Resolve' : 'Reopen'}
                       </button>
                       {r.targetPreview !== '[deleted]' && (
                         <button
-                          onClick={() => deleteTarget(r.targetType, r.targetId)}
+                          onClick={() => requestDeleteTarget(r.targetType, r.targetId, r.targetPreview)}
                           className="rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
                         >
                           Delete {r.targetType}
@@ -277,14 +306,14 @@ export default function AdminPage() {
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
               placeholder="Search users by name or email..."
-              className="mb-3 w-full max-w-sm rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+              className="mb-3 w-full max-w-sm rounded-md border border-line bg-canvas px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
             />
             {loading ? (
               <div className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 text-xs text-slate-500">
+                  <thead className="border-b border-line text-xs text-muted">
                     <tr>
                       <th className="py-2 pr-3">Name</th>
                       <th className="py-2 pr-3">Email</th>
@@ -293,12 +322,12 @@ export default function AdminPage() {
                       <th className="py-2 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {users.map((u) => (
                       <tr key={u._id}>
-                        <td className="py-2 pr-3 font-medium text-slate-900">{u.name}</td>
-                        <td className="py-2 pr-3 text-slate-600">{u.email}</td>
-                        <td className="py-2 pr-3 text-xs uppercase text-slate-500">{u.role}</td>
+                        <td className="py-2 pr-3 font-medium text-ink">{u.name}</td>
+                        <td className="py-2 pr-3 text-muted">{u.email}</td>
+                        <td className="py-2 pr-3 text-xs uppercase text-muted">{u.role}</td>
                         <td className="py-2 pr-3">
                           <span
                             className={`rounded px-2 py-0.5 text-xs font-medium ${
@@ -313,7 +342,7 @@ export default function AdminPage() {
                         <td className="py-2 text-right">
                           {String(u._id) !== String(user._id) && (
                             <button
-                              onClick={() => toggleBan(u)}
+                              onClick={() => setConfirmTarget({ kind: 'ban', targetUser: u })}
                               className={`rounded-md px-2.5 py-1 text-xs font-medium ${
                                 u.isBanned
                                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
@@ -326,6 +355,7 @@ export default function AdminPage() {
                         </td>
                       </tr>
                     ))}
+                    {!users.length && <tr><td colSpan="5" className="py-8 text-center text-sm text-muted">No builders match this search.</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -341,23 +371,24 @@ export default function AdminPage() {
               {groups.map((g) => (
                 <div
                   key={g._id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm"
                 >
                   <div className="min-w-0">
-                    <div className="truncate font-medium text-slate-900">{g.title}</div>
-                    <div className="text-xs text-slate-500">
+                    <div className="truncate font-medium text-ink">{g.title}</div>
+                    <div className="text-xs text-muted">
                       #{g.vibeTag} · {g.stage} · {g.memberCount}/{g.maxMembers} · by{' '}
                       {g.creatorId?.name || 'Unknown'}
                     </div>
                   </div>
                   <button
-                    onClick={() => deleteTarget('group', g._id)}
+                    onClick={() => requestDeleteTarget('group', g._id, g.title)}
                     className="shrink-0 rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
                   >
                     Delete
                   </button>
                 </div>
               ))}
+              {!groups.length && <p className="py-8 text-center text-sm text-muted">No groups to review.</p>}
             </div>
           )
         )}
@@ -370,22 +401,23 @@ export default function AdminPage() {
               {articles.map((a) => (
                 <div
                   key={a._id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm"
                 >
                   <div className="min-w-0">
-                    <div className="truncate font-medium text-slate-900">{a.title}</div>
-                    <div className="text-xs text-slate-500">
+                    <div className="truncate font-medium text-ink">{a.title}</div>
+                    <div className="text-xs text-muted">
                       #{a.tag} · by {a.authorId?.name || 'Unknown'}
                     </div>
                   </div>
                   <button
-                    onClick={() => deleteTarget('article', a._id)}
+                    onClick={() => requestDeleteTarget('article', a._id, a.title)}
                     className="shrink-0 rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
                   >
                     Delete
                   </button>
                 </div>
               ))}
+              {!articles.length && <p className="py-8 text-center text-sm text-muted">No articles to review.</p>}
             </div>
           )
         )}
@@ -398,29 +430,46 @@ export default function AdminPage() {
               {messages.map((m) => (
                 <div
                   key={m._id}
-                  className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  className="flex items-start justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs text-slate-500">
+                    <div className="text-xs text-muted">
                       {m.senderId?.name || 'User'} in{' '}
-                      <span className="font-medium text-slate-700">
+                      <span className="font-medium text-ink">
                         {m.groupId?.title || 'Group'}
                       </span>
                     </div>
-                    <div className="mt-0.5 text-slate-800">{m.text}</div>
+                    <div className="mt-0.5 text-ink">{m.text}</div>
                   </div>
                   <button
-                    onClick={() => deleteTarget('message', m._id)}
+                    onClick={() => requestDeleteTarget('message', m._id, m.text)}
                     className="shrink-0 rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
                   >
                     Delete
                   </button>
                 </div>
               ))}
+              {!messages.length && <p className="py-8 text-center text-sm text-muted">No messages to review.</p>}
             </div>
           )
         )}
       </div>
+      <ConfirmDialog
+        open={Boolean(confirmTarget)}
+        title={confirmTarget?.kind === 'ban'
+          ? `${confirmTarget.targetUser?.isBanned ? 'Unban' : 'Ban'} this account?`
+          : `Delete this ${confirmTarget?.type}?`}
+        description={confirmTarget?.kind === 'ban'
+          ? confirmTarget.targetUser?.isBanned
+            ? `${confirmTarget.targetUser?.name} will be able to access VibeClub again.`
+            : `${confirmTarget.targetUser?.name} will lose access to VibeClub.`
+          : `“${confirmTarget?.label || 'This item'}” will be permanently removed.`}
+        confirmLabel={confirmTarget?.kind === 'ban' && confirmTarget.targetUser?.isBanned ? 'Unban account' : confirmTarget?.kind === 'ban' ? 'Ban account' : 'Delete'}
+        destructive={confirmTarget?.kind !== 'ban' || !confirmTarget.targetUser?.isBanned}
+        busy={confirmBusy}
+        onConfirm={handleConfirmAction}
+        onClose={() => setConfirmTarget(null)}
+      />
     </div>
   );
 }

@@ -8,26 +8,31 @@ import Skeleton from '../components/Skeleton';
 import Avatar from '../components/Avatar';
 
 export default function LandingPage() {
-  const { socket, onlineUsers } = useAuth();
+  const { socket, socketConnected, onlineUsers } = useAuth();
   const [groups, setGroups] = useState([]);
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [groupError, setGroupError] = useState('');
+  const [articleError, setArticleError] = useState('');
 
   const loadProof = useCallback(async () => {
-    setError('');
-    try {
-      const [groupData, articleData] = await Promise.all([
-        apiFetch('/api/groups?openOnly=true'),
-        apiFetch('/api/articles'),
-      ]);
-      setGroups(groupData.groups || []);
-      setArticles(articleData.articles || []);
-    } catch (err) {
-      setError(err.message || 'Could not load the latest community activity.');
-    } finally {
-      setLoading(false);
+    const [groupResult, articleResult] = await Promise.allSettled([
+      apiFetch('/api/groups?openOnly=true'),
+      apiFetch('/api/articles'),
+    ]);
+    if (groupResult.status === 'fulfilled') {
+      setGroups(groupResult.value.groups || []);
+      setGroupError('');
+    } else {
+      setGroupError(groupResult.reason?.message || 'Could not load open groups.');
     }
+    if (articleResult.status === 'fulfilled') {
+      setArticles(articleResult.value.articles || []);
+      setArticleError('');
+    } else {
+      setArticleError(articleResult.reason?.message || 'Could not load recent articles.');
+    }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -78,9 +83,9 @@ export default function LandingPage() {
             <span className="pulse-dot h-2.5 w-2.5 rounded-full bg-active" />
           </div>
           <div className="grid grid-cols-3 gap-3 py-5">
-            <div><p className="font-mono text-2xl font-semibold text-ink">{loading ? '—' : groups.length}</p><p className="mt-1 text-xs text-muted">Open groups</p></div>
-            <div><p className="font-mono text-2xl font-semibold text-ink">{onlineUsers.size}</p><p className="mt-1 text-xs text-muted">Builders online</p></div>
-            <div><p className="font-mono text-2xl font-semibold text-ink">{loading ? '—' : articles.length}</p><p className="mt-1 text-xs text-muted">Published notes</p></div>
+            <div><p className="font-mono text-2xl font-semibold text-ink">{loading || groupError ? '—' : groups.length}</p><p className="mt-1 text-xs text-muted">Rooms listed</p></div>
+            <div><p className="font-mono text-2xl font-semibold text-ink">{socketConnected ? onlineUsers.size : '—'}</p><p className="mt-1 text-xs text-muted">{socketConnected ? 'Builders online' : 'Live presence'}</p></div>
+            <div><p className="font-mono text-2xl font-semibold text-ink">{loading || articleError ? '—' : articles.length}</p><p className="mt-1 text-xs text-muted">Notes listed</p></div>
           </div>
           <div className="space-y-3 border-t border-line pt-4">
             {loading ? (
@@ -101,11 +106,16 @@ export default function LandingPage() {
                     <span className="text-xs text-muted">New note</span>
                   </Link>
                 ))}
-                {!groups.length && !articles.length && <p className="py-2 text-sm text-muted">The next room or idea could start with you.</p>}
+                {!groups.length && !articles.length && !groupError && !articleError && <p className="py-2 text-sm text-muted">The next room or idea could start with you.</p>}
               </>
             )}
           </div>
-          {error && <p role="status" className="mt-3 text-xs text-red-600">{error}</p>}
+          {(groupError || articleError) && (
+            <p role="status" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-red-600">
+              <span>Some community activity could not be loaded.</span>
+              <button type="button" onClick={loadProof} className="font-semibold underline underline-offset-2">Try again</button>
+            </p>
+          )}
         </div>
       </section>
 
@@ -116,6 +126,11 @@ export default function LandingPage() {
         </div>
         {loading ? (
           <div className="grid gap-4 md:grid-cols-2">{[0, 1].map((item) => <Skeleton key={item} className="h-72 rounded-2xl" />)}</div>
+        ) : groupError && !groups.length ? (
+          <div className="rounded-2xl border border-line bg-surface p-8 text-center">
+            <p role="alert" className="text-sm text-muted">Featured rooms are unavailable right now.</p>
+            <button type="button" onClick={loadProof} className="mt-3 rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas">Try again</button>
+          </div>
         ) : groups.length ? (
           <div className="grid gap-4 md:grid-cols-2">
             {groups.slice(0, 2).map((group) => <GroupCard key={group._id} group={group} onlineUsers={onlineUsers} preview />)}
@@ -125,6 +140,50 @@ export default function LandingPage() {
             <Users size={22} className="mx-auto text-muted" strokeWidth={1.75} />
             <p className="mt-3 text-sm font-semibold text-ink">No open groups just yet</p>
             <p className="mt-1 text-sm text-muted">Sign in and start a focused room for your next idea.</p>
+          </div>
+        )}
+      </section>
+
+      <section className="border-t border-line py-10">
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Field notes</p>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink">Fresh from the builders.</h2>
+          </div>
+          <Link to="/articles" className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline">
+            All notes <ArrowRight size={16} strokeWidth={1.75} />
+          </Link>
+        </div>
+        {loading ? (
+          <div className="grid gap-3 sm:grid-cols-3">{[0, 1, 2].map((item) => <Skeleton key={item} className="h-44 rounded-2xl" />)}</div>
+        ) : articleError && !articles.length ? (
+          <div className="rounded-2xl border border-line bg-surface p-7 text-center">
+            <p role="alert" className="text-sm text-muted">Recent notes are unavailable right now.</p>
+            <button type="button" onClick={loadProof} className="mt-3 rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas">Try again</button>
+          </div>
+        ) : articles.length ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {articles.slice(0, 3).map((article) => (
+              <Link key={article._id} to={`/articles/${article._id}`} className="group flex min-h-44 flex-col rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-accent/40 hover:bg-canvas">
+                <div className="flex items-center gap-2.5">
+                  <Avatar user={article.authorId} size="sm" showOnline />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-ink">{article.authorId?.name || 'VibeClub builder'}</p>
+                    <p className="truncate text-[10px] text-muted">{article.authorId?.roleBadge || 'Builder'} · {article.tag}</p>
+                  </div>
+                  <BookOpen className="ml-auto shrink-0 text-muted group-hover:text-accent" size={17} strokeWidth={1.75} />
+                </div>
+                <h3 className="mt-4 line-clamp-2 text-base font-bold leading-snug tracking-tight text-ink group-hover:text-accent">{article.title}</h3>
+                <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted">{article.content}</p>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-line bg-surface p-8 text-center">
+            <BookOpen size={20} className="mx-auto text-muted" strokeWidth={1.75} />
+            <p className="mt-3 text-sm font-semibold text-ink">No notes published yet</p>
+            <p className="mt-1 text-sm text-muted">Share what you are learning as you build.</p>
+            <Link to="/articles/new" className="mt-4 inline-flex rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas">Write a note</Link>
           </div>
         )}
       </section>

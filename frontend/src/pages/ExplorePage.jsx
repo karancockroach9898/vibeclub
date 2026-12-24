@@ -148,7 +148,7 @@ export default function ExplorePage({ mineOnly = false }) {
         </div>}
       </section>
 
-      {error && <p role="status" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && visibleGroups.length > 0 && <p role="status" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error} Showing the last loaded results.</p>}
       <div className="mb-3 mt-7 flex items-center justify-between">
         <h2 className="text-lg font-bold tracking-tight text-ink">{mineOnly ? 'Joined rooms' : activeOnly ? 'Active rooms' : savedOnly ? 'Saved rooms' : 'Open to new members'}</h2>
         {!loading && <span className="font-mono text-xs text-muted">{String(visibleGroups.length).padStart(2, '0')} rooms</span>}
@@ -168,6 +168,13 @@ export default function ExplorePage({ mineOnly = false }) {
               onReport={user ? (item) => setReportTarget({ type: 'group', id: item._id, label: item.title }) : undefined}
             />
           ))}
+        </div>
+      ) : error ? (
+        <div className="rounded-2xl border border-line bg-surface px-6 py-14 text-center">
+          <Search size={22} className="mx-auto text-muted" strokeWidth={1.75} />
+          <h2 className="mt-4 text-lg font-bold text-ink">Rooms could not be loaded</h2>
+          <p className="mt-1 text-sm text-muted">Check your connection and try again.</p>
+          <button type="button" onClick={() => fetchGroups(false)} className="mt-4 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover">Try again</button>
         </div>
       ) : (
         <div className="rounded-2xl border border-line bg-surface px-6 py-14 text-center">

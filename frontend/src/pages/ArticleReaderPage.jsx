@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, BookOpen, Share2 } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowUpRight, Bookmark, BookOpen, Share2, ThumbsUp } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import Avatar from '../components/Avatar';
 import Skeleton from '../components/Skeleton';
 import { useAuth } from '../context/AuthContext';
@@ -28,7 +28,8 @@ function getPullQuote(content) {
 
 export default function ArticleReaderPage() {
   const { id } = useParams();
-  const { socket } = useAuth();
+  const { socket, user, setUser } = useAuth();
+  const navigate = useNavigate();
   const showToast = useToast();
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -68,6 +69,33 @@ export default function ArticleReaderPage() {
     }
   }
 
+  async function handleBookmark() {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    try {
+      const data = await apiFetch(`/api/users/me/save-article/${id}`, { method: 'POST' });
+      setUser((current) => ({ ...current, ...data }));
+      showToast('Saved articles updated.');
+    } catch (err) {
+      showToast(err.message || 'Could not update saved articles.', 'error');
+    }
+  }
+
+  async function handleUpvote() {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    try {
+      const data = await apiFetch(`/api/articles/${id}/upvote`, { method: 'POST' });
+      setArticle((current) => current ? { ...current, upvotes: data.upvotes } : current);
+    } catch (err) {
+      showToast(err.message || 'Could not update your appreciation.', 'error');
+    }
+  }
+
   if (loading) {
     return <div className="mx-auto max-w-xl space-y-5 px-4 py-8 sm:px-6"><Skeleton className="h-6 w-32" /><Skeleton className="h-14 w-4/5" /><Skeleton className="h-96 rounded-2xl" /></div>;
   }
@@ -84,12 +112,17 @@ export default function ArticleReaderPage() {
   const { quote, remainder } = getPullQuote(article.content);
   const readMinutes = Math.max(1, Math.ceil(String(article.content || '').trim().split(/\s+/).filter(Boolean).length / 220));
   const room = article.authorGroups?.[0];
+  const isSaved = Boolean(user?.savedArticles?.some((savedId) => String(savedId?._id || savedId) === String(article._id)));
+  const isUpvoted = Boolean(user && article.upvotes?.some((upvoter) => String(upvoter?._id || upvoter) === String(user._id)));
 
   return (
     <main className="mx-auto max-w-xl px-4 py-7 sm:px-6 sm:py-12">
       <div className="mb-8 flex items-center justify-between">
         <Link to="/articles" className="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-ink"><ArrowLeft size={17} strokeWidth={1.75} />All articles</Link>
-        <button onClick={shareArticle} aria-label="Share article" className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink"><Share2 size={18} strokeWidth={1.75} /></button>
+      <div className="flex items-center gap-1">
+        <button onClick={handleBookmark} aria-label={isSaved ? 'Remove bookmark' : 'Save article'} aria-pressed={isSaved} title={isSaved ? 'Remove bookmark' : 'Save article'} className={`inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-canvas ${isSaved ? 'text-accent' : 'text-muted hover:text-ink'}`}><Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} strokeWidth={1.75} /></button>
+        <button onClick={shareArticle} aria-label="Share article" title="Share article" className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink"><Share2 size={18} strokeWidth={1.75} /></button>
+      </div>
       </div>
 
       <article>
@@ -118,11 +151,16 @@ export default function ArticleReaderPage() {
             <span>{article.upvotes?.length || 0} appreciations</span>
             <span>{article.comments?.length || 0} comments</span>
           </div>
-          {room && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={handleUpvote} aria-pressed={isUpvoted} className={`inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-2 text-xs font-semibold ${isUpvoted ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-canvas hover:text-ink'}`}>
+              <ThumbsUp size={15} strokeWidth={1.75} /> Appreciate
+            </button>
+            {room && (
             <Link to={`/groups/${room._id}`} className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-xs font-semibold text-white hover:bg-accent-hover">
               <BookOpen size={15} strokeWidth={1.75} />Knock on {article.authorId?.name?.split(' ')[0] || 'their'}’s room<ArrowUpRight size={15} strokeWidth={1.75} />
             </Link>
-          )}
+            )}
+          </div>
         </div>
       </article>
     </main>

@@ -6,7 +6,9 @@ import { apiFetch } from '../lib/api';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import Avatar from '../components/Avatar';
+import ConfirmDialog from '../components/ConfirmDialog';
 import Skeleton from '../components/Skeleton';
+import { useToast } from '../components/Toast';
 
 function relativeTime(value) {
   const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000));
@@ -21,6 +23,7 @@ function relativeTime(value) {
 export default function ArticlesPage() {
   const { user, setUser, socket } = useAuth();
   const navigate = useNavigate();
+  const showToast = useToast();
 
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -32,6 +35,8 @@ export default function ArticlesPage() {
   const [expandedComments, setExpandedComments] = useState(() => new Set());
   const [commentDrafts, setCommentDrafts] = useState({});
   const [commentSaving, setCommentSaving] = useState('');
+  const [confirmTarget, setConfirmTarget] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const [joinTarget, setJoinTarget] = useState(null);
   const [reportTarget, setReportTarget] = useState(null);
@@ -79,8 +84,10 @@ export default function ArticlesPage() {
     try {
       await apiFetch(`/api/articles/${articleId}`, { method: 'DELETE' });
       setArticles((prev) => prev.filter((a) => a._id !== articleId));
+      return true;
     } catch (err) {
       setError(err.message);
+      return false;
     }
   }
 
@@ -144,9 +151,24 @@ export default function ArticlesPage() {
       setArticles((current) => current.map((article) => article._id === articleId
         ? { ...article, comments: (article.comments || []).filter((comment) => comment._id !== commentId) }
         : article));
+      return true;
     } catch (err) {
       setError(err.message);
+      return false;
     }
+  }
+
+  async function handleConfirmAction() {
+    if (!confirmTarget) return;
+    setConfirmBusy(true);
+    const succeeded = confirmTarget.type === 'article'
+      ? await handleDelete(confirmTarget.articleId)
+      : await handleCommentDelete(confirmTarget.articleId, confirmTarget.commentId);
+    if (succeeded) {
+      showToast(confirmTarget.type === 'article' ? 'Note deleted.' : 'Comment deleted.');
+    }
+    setConfirmTarget(null);
+    setConfirmBusy(false);
   }
 
   function handleJoinedGroup(groupId) {
@@ -265,7 +287,7 @@ export default function ArticlesPage() {
                     )}
                     {canDelete && (
                       <button
-                        onClick={() => handleDelete(article._id)}
+                        onClick={() => setConfirmTarget({ type: 'article', articleId: article._id, label: article.title })}
                         aria-label="Delete Moment"
                         className="rounded-full p-2 text-muted hover:bg-canvas hover:text-red-600"
                       >
@@ -343,7 +365,7 @@ export default function ArticlesPage() {
                                 <span className="text-xs font-semibold text-ink">{comment.authorId?.name || 'Builder'}</span>
                                 {comment.authorId?.roleBadge && <span className="text-[10px] text-muted">{comment.authorId.roleBadge}</span>}
                                 {canRemove && (
-                                  <button aria-label="Delete comment" onClick={() => handleCommentDelete(article._id, comment._id)} className="ml-auto text-muted hover:text-red-600"><Trash2 size={14} /></button>
+                                  <button aria-label="Delete comment" onClick={() => setConfirmTarget({ type: 'comment', articleId: article._id, commentId: comment._id })} className="ml-auto text-muted hover:text-red-600"><Trash2 size={14} /></button>
                                 )}
                               </div>
                               <p className="mt-0.5 whitespace-pre-wrap text-sm text-ink">{comment.text}</p>
@@ -379,6 +401,18 @@ export default function ArticlesPage() {
         onJoined={handleJoinedGroup}
       />
       <ReportModal target={reportTarget} onClose={() => setReportTarget(null)} />
+      <ConfirmDialog
+        open={Boolean(confirmTarget)}
+        title={confirmTarget?.type === 'article' ? 'Delete this note?' : 'Delete this comment?'}
+        description={confirmTarget?.type === 'article'
+          ? `“${confirmTarget.label}” will be permanently removed.`
+          : 'This comment will be permanently removed.'}
+        confirmLabel="Delete"
+        destructive
+        busy={confirmBusy}
+        onConfirm={handleConfirmAction}
+        onClose={() => setConfirmTarget(null)}
+      />
     </div>
   );
 }
