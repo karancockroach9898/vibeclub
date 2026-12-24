@@ -42,6 +42,7 @@ const corsOptions = {
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: corsOptions });
+app.set('io', io);
 
 app.set('trust proxy', 1);
 app.use(cors(corsOptions));

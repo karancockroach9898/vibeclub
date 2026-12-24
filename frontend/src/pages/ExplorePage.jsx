@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import { createRoomSocket } from '../lib/socket';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 
@@ -41,8 +42,8 @@ export default function ExplorePage() {
   const [joinTarget, setJoinTarget] = useState(null);
   const [reportTarget, setReportTarget] = useState(null);
 
-  const fetchGroups = useCallback(async () => {
-    setLoading(true);
+  const fetchGroups = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
       const params = new URLSearchParams();
@@ -56,14 +57,30 @@ export default function ExplorePage() {
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [q, vibeTag, stage, openOnly, mine, user]);
 
+  const fetchGroupsRef = useRef(fetchGroups);
   useEffect(() => {
-    const timer = setTimeout(fetchGroups, 180);
+    fetchGroupsRef.current = fetchGroups;
+  }, [fetchGroups]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => fetchGroups(false), 180);
     return () => clearTimeout(timer);
   }, [fetchGroups]);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    const socket = createRoomSocket();
+    socket.on('groups:changed', () => {
+      fetchGroupsRef.current(true);
+    });
+    return () => {
+      socket.disconnect();
+    };
+  }, [user]);
 
   async function handleCreate(e) {
     e.preventDefault();

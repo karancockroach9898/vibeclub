@@ -18,6 +18,21 @@ function isValidId(id) {
   return mongoose.isValidObjectId(id);
 }
 
+function emitGroupUpdate(req, { groupId, creatorId, userId } = {}) {
+  const io = req.app.get('io');
+  if (!io) return;
+  const gKey = String(groupId);
+  const rooms = new Set([`group:${gKey}`]);
+  if (creatorId) rooms.add(`user:${String(creatorId)}`);
+  if (userId) rooms.add(`user:${String(userId)}`);
+  let emitter = io;
+  for (const room of rooms) {
+    emitter = emitter.to(room);
+  }
+  emitter.emit('group:updated', { groupId: gKey });
+  io.emit('groups:changed', { groupId: gKey });
+}
+
 async function getMemberCounts(groupIds) {
   if (!groupIds.length) return new Map();
   const rows = await Membership.aggregate([
@@ -148,6 +163,8 @@ router.post('/', requireAuth, async (req, res, next) => {
     const populated = await Group.findById(group._id)
       .populate('creatorId', 'name vibeTag skills')
       .lean();
+
+    emitGroupUpdate(req, { groupId: group._id, creatorId: req.user._id });
 
     return res.status(201).json({
       group: {
@@ -290,6 +307,8 @@ router.patch('/:id', requireAuth, async (req, res, next) => {
       status: 'accepted',
     });
 
+    emitGroupUpdate(req, { groupId: group._id, creatorId: group.creatorId });
+
     return res.json({
       group: {
         ...group.toObject(),
@@ -344,6 +363,11 @@ router.post('/:id/join', requireAuth, async (req, res, next) => {
       existing.introNote = introNote;
       existing.status = 'pending';
       await existing.save();
+      emitGroupUpdate(req, {
+        groupId: group._id,
+        creatorId: group.creatorId,
+        userId: req.user._id,
+      });
       return res.status(201).json({ membership: existing });
     }
 
@@ -352,6 +376,12 @@ router.post('/:id/join', requireAuth, async (req, res, next) => {
       userId: req.user._id,
       introNote,
       status: 'pending',
+    });
+
+    emitGroupUpdate(req, {
+      groupId: group._id,
+      creatorId: group.creatorId,
+      userId: req.user._id,
     });
 
     return res.status(201).json({ membership });
@@ -445,6 +475,12 @@ router.patch('/:id/requests/:membershipId', requireAuth, async (req, res, next) 
       status: 'accepted',
     });
 
+    emitGroupUpdate(req, {
+      groupId: group._id,
+      creatorId: group.creatorId,
+      userId: membership.userId,
+    });
+
     return res.json({ membership, memberCount });
   } catch (err) {
     return next(err);
@@ -482,6 +518,12 @@ router.delete('/:id/members/:userId', requireAuth, async (req, res, next) => {
     const memberCount = await Membership.countDocuments({
       groupId: group._id,
       status: 'accepted',
+    });
+
+    emitGroupUpdate(req, {
+      groupId: group._id,
+      creatorId: group.creatorId,
+      userId: req.params.userId,
     });
 
     return res.json({ ok: true, memberCount });

@@ -54,6 +54,7 @@ export default function GroupRoomPage() {
   const [messages, setMessages] = useState([]);
   const [chatText, setChatText] = useState('');
   const [chatError, setChatError] = useState('');
+  const [socketConnected, setSocketConnected] = useState(false);
   const [socketReady, setSocketReady] = useState(false);
 
   const [callActive, setCallActive] = useState(false);
@@ -76,6 +77,10 @@ export default function GroupRoomPage() {
   const peersRef = useRef(new Map());
   const pendingIceRef = useRef(new Map());
   const callActiveRef = useRef(false);
+  const joinedRoomRef = useRef(false);
+  const fetchGroupRef = useRef(null);
+  const fetchRequestsRef = useRef(null);
+  const isCreatorRef = useRef(false);
 
   const teardownPeer = useCallback((peerSocketId) => {
     const pc = peersRef.current.get(peerSocketId);
@@ -198,8 +203,8 @@ export default function GroupRoomPage() {
     [id, teardownPeer, upsertRemotePeer]
   );
 
-  const fetchGroup = useCallback(async () => {
-    setLoading(true);
+  const fetchGroup = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
       const data = await apiFetch(`/api/groups/${id}`);
@@ -207,22 +212,34 @@ export default function GroupRoomPage() {
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [id]);
 
   const fetchRequests = useCallback(async () => {
-    if (!group?.isCreator) return;
+    if (!isCreatorRef.current) return;
     try {
       const data = await apiFetch(`/api/groups/${id}/requests?status=pending`);
       setRequests(data.requests || []);
     } catch (err) {
       setError(err.message);
     }
-  }, [id, group?.isCreator]);
+  }, [id]);
 
   useEffect(() => {
-    fetchGroup();
+    fetchGroupRef.current = fetchGroup;
+  }, [fetchGroup]);
+
+  useEffect(() => {
+    fetchRequestsRef.current = fetchRequests;
+  }, [fetchRequests]);
+
+  useEffect(() => {
+    isCreatorRef.current = Boolean(group?.isCreator);
+  }, [group?.isCreator]);
+
+  useEffect(() => {
+    fetchGroup(false);
   }, [fetchGroup]);
 
   useEffect(() => {
@@ -232,34 +249,34 @@ export default function GroupRoomPage() {
   }, [group?.isCreator, fetchRequests]);
 
   useEffect(() => {
-    if (!user || !group || group.myStatus !== 'accepted') return undefined;
-
-    let cancelled = false;
-    apiFetch(`/api/groups/${id}/messages`)
-      .then((data) => {
-        if (!cancelled) setMessages(data.messages || []);
-      })
-      .catch((err) => {
-        if (!cancelled) setChatError(err.message);
-      });
+    if (!user) return undefined;
 
     const socket = createRoomSocket();
     socketRef.current = socket;
 
     socket.on('connect', () => {
-      socket.emit('room:join', { groupId: id }, (ack) => {
-        if (ack?.ok) {
-          setSocketReady(true);
-          setCallCount(ack.callCount || 0);
-        } else if (ack?.error) {
-          setChatError(ack.error);
-        }
-      });
+      setSocketConnected(true);
+    });
+
+    socket.on('disconnect', () => {
+      setSocketConnected(false);
+      setSocketReady(false);
+      joinedRoomRef.current = false;
     });
 
     socket.on('connect_error', (err) => {
+      setSocketConnected(false);
       setSocketReady(false);
+      joinedRoomRef.current = false;
       setChatError(err.message || 'Socket connection failed.');
+    });
+
+    socket.on('group:updated', (payload) => {
+      if (String(payload?.groupId) !== String(id)) return;
+      fetchGroupRef.current?.(true);
+      if (isCreatorRef.current) {
+        fetchRequestsRef.current?.();
+      }
     });
 
     socket.on('chat:message', (msg) => {
@@ -340,14 +357,57 @@ export default function GroupRoomPage() {
     });
 
     return () => {
-      cancelled = true;
       cleanupCall(true);
-      socket.emit('room:leave', { groupId: id });
+      if (joinedRoomRef.current) {
+        socket.emit('room:leave', { groupId: id });
+        joinedRoomRef.current = false;
+      }
       socket.disconnect();
       socketRef.current = null;
+      setSocketConnected(false);
       setSocketReady(false);
     };
-  }, [id, user, group?.myStatus, cleanupCall, createPeerConnection, flushPendingIce, teardownPeer, upsertRemotePeer]);
+  }, [id, user, cleanupCall, createPeerConnection, flushPendingIce, teardownPeer, upsertRemotePeer]);
+
+  useEffect(() => {
+    if (!user || group?.myStatus !== 'accepted') {
+      if (joinedRoomRef.current) {
+        cleanupCall(false);
+        socketRef.current?.emit('room:leave', { groupId: id });
+        joinedRoomRef.current = false;
+      }
+      setSocketReady(false);
+      setMessages([]);
+      return undefined;
+    }
+
+    let cancelled = false;
+    apiFetch(`/api/groups/${id}/messages`)
+      .then((data) => {
+        if (!cancelled) setMessages(data.messages || []);
+      })
+      .catch((err) => {
+        if (!cancelled) setChatError(err.message);
+      });
+
+    if (socketConnected && socketRef.current) {
+      socketRef.current.emit('room:join', { groupId: id }, (ack) => {
+        if (cancelled) return;
+        if (ack?.ok) {
+          joinedRoomRef.current = true;
+          setSocketReady(true);
+          setCallCount(ack.callCount || 0);
+          setChatError('');
+        } else if (ack?.error) {
+          setChatError(ack.error);
+        }
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, user, group?.myStatus, socketConnected, cleanupCall]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -482,7 +542,7 @@ export default function GroupRoomPage() {
       });
       setRequests((prev) => prev.filter((r) => r._id !== membershipId));
       setGroup((prev) => ({ ...prev, memberCount: data.memberCount }));
-      if (status === 'accepted') fetchGroup();
+      if (status === 'accepted') fetchGroup(true);
     } catch (err) {
       setError(err.message);
     }
