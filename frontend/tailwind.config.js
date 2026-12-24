@@ -5,7 +5,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"DM Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Bricolage Grotesque"', '"DM Sans"', 'sans-serif'],
+        editorial: ['"Instrument Serif"', 'Georgia', 'serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
         canvas: 'var(--bg-canvas)',
@@ -14,8 +17,10 @@ export default {
         ink: 'var(--text-ink)',
         muted: 'var(--text-muted)',
         accent: 'var(--accent)',
+        'accent-ink': 'var(--accent-ink)',
         'accent-hover': 'var(--accent-hover)',
         'accent-soft': 'var(--accent-soft)',
+        elevated: 'var(--bg-elevated)',
       },
     },
   },

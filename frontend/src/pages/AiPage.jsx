@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import Skeleton from '../components/Skeleton';
 
 export default function AiPage() {
   const { user } = useAuth();
@@ -12,6 +13,11 @@ export default function AiPage() {
   const [openGroups, setOpenGroups] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const starterPrompts = [
+    { label: 'Find a SaaS co-founder group', mode: 'match', action: 'plan', query: 'Find a SaaS co-founder group' },
+    { label: 'Roast my startup idea', mode: 'startup', action: 'idea', query: 'Roast this startup idea: ' },
+    { label: '3-day launch plan', mode: 'startup', action: 'plan', query: 'Create a 3-day launch plan for ' },
+  ];
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -54,13 +60,22 @@ export default function AiPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
-      <h1 className="text-2xl font-bold tracking-tight text-ink">AI Co-Pilot</h1>
-      <p className="text-sm text-muted">
-        Match with open squads or turn a rough idea into a 7-day execution plan.
-      </p>
+    <div className="mx-auto max-w-[1180px] px-4 py-6 sm:px-7 md:py-10">
+      <div className="mb-6 grid gap-5 md:grid-cols-[1fr_auto] md:items-end">
+        <div>
+          <div className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-accent">VIBECLUB / INTELLIGENCE</div>
+          <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-6xl">A little less blank page.</h1>
+          <p className="mt-2 max-w-xl text-sm text-muted">Find your people, stress-test the idea, and make the next move.</p>
+        </div>
+        <div className="font-mono text-[10px] text-muted">COPILOT v1.0 <span className="text-emerald-500">● READY</span></div>
+      </div>
 
-      <div className="mt-5 rounded-xl border border-line bg-surface p-5">
+      <div className="overflow-hidden rounded-[1.75rem] border border-line bg-surface shadow-sm">
+        <div className="flex items-center gap-2 border-b border-line bg-elevated px-5 py-3 font-mono text-[10px] text-muted">
+          <span className="h-2 w-2 rounded-full bg-red-500" /><span className="h-2 w-2 rounded-full bg-amber-400" /><span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <span className="ml-2">idea-terminal — your next move</span>
+        </div>
+        <div className="p-5 sm:p-7">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -118,6 +133,29 @@ export default function AiPage() {
           </div>
         )}
 
+        <div className="mt-5">
+          <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-muted">Try a starting point</p>
+          <div className="flex flex-wrap gap-2">
+            {starterPrompts.map((prompt) => (
+              <button
+                key={prompt.label}
+                type="button"
+                onClick={() => {
+                  setMode(prompt.mode);
+                  setAction(prompt.action);
+                  setQuery(prompt.query);
+                  setError('');
+                  setReply('');
+                  setOpenGroups([]);
+                }}
+                className="rounded-full border border-line bg-canvas px-3 py-2 text-xs font-medium text-muted transition hover:border-accent hover:text-ink"
+              >
+                {prompt.label} ↗
+              </button>
+            ))}
+          </div>
+        </div>
+
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           <textarea
             rows={3}
@@ -132,13 +170,13 @@ export default function AiPage() {
             className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
           />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-muted">{query.length}/1000</span>
+            <span className="font-mono text-[10px] text-muted">{query.length}/1000</span>
             <button
               type="submit"
               disabled={loading || !query.trim()}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+              className="rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-50"
             >
-              {loading ? 'Thinking...' : mode === 'match' ? 'Find Matches' : 'Generate'}
+              {loading ? 'Working...' : mode === 'match' ? 'Find my crew ↗' : 'Make a plan ↗'}
             </button>
           </div>
         </form>
@@ -150,9 +188,9 @@ export default function AiPage() {
         )}
 
         {reply && (
-          <div className="mt-5 rounded-xl border border-line bg-canvas p-4">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-              Co-Pilot Response
+          <div className="mt-5 rounded-2xl border border-line bg-canvas p-5">
+            <div className="mb-3 flex items-center justify-between border-b border-line pb-3 font-mono text-[10px] uppercase tracking-wide text-muted">
+              <span>Co-Pilot / Output</span><span className="text-emerald-500">COMPLETE</span>
             </div>
             <div className="whitespace-pre-wrap text-sm leading-relaxed text-ink">
               {reply}
@@ -186,6 +224,8 @@ export default function AiPage() {
             </div>
           </div>
         )}
+        {loading && <div className="mt-5 space-y-3"><Skeleton className="h-5 w-32" /><Skeleton className="h-24 w-full rounded-2xl" /></div>}
+        </div>
       </div>
     </div>
   );

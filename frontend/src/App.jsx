@@ -10,20 +10,27 @@ import ArticlesPage from './pages/ArticlesPage';
 import AiPage from './pages/AiPage';
 import AdminPage from './pages/AdminPage';
 import ProfilePage from './pages/ProfilePage';
+import CommandPalette from './components/CommandPalette';
+import Skeleton from './components/Skeleton';
+import { ToastProvider } from './components/Toast';
 
 function AppRoutes() {
   const { loading } = useAuth();
   if (loading) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-canvas text-sm text-muted">
-        Loading VibeClub...
+        <div className="flex w-64 items-center gap-3">
+          <Skeleton className="h-10 w-10 rounded-xl" />
+          <Skeleton className="h-4 flex-1" />
+        </div>
       </div>
     );
   }
   return (
     <div className="min-h-[100dvh] bg-canvas text-ink">
       <Navbar />
-      <main className="min-h-[100dvh] pb-20 md:pb-6 md:pl-[220px]">
+      <CommandPalette />
+      <main className="min-h-[100dvh] pb-24 md:pb-6 md:pl-[232px]">
         <Routes>
           <Route path="/" element={<ExplorePage />} />
           <Route path="/auth" element={<AuthPage />} />
@@ -41,14 +48,16 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <InstallPromptProvider>
-        <BrowserRouter>
-          <AuthProvider>
-            <AppRoutes />
-          </AuthProvider>
-        </BrowserRouter>
-      </InstallPromptProvider>
-    </ThemeProvider>
+    <ToastProvider>
+      <ThemeProvider>
+        <InstallPromptProvider>
+          <BrowserRouter>
+            <AuthProvider>
+              <AppRoutes />
+            </AuthProvider>
+          </BrowserRouter>
+        </InstallPromptProvider>
+      </ThemeProvider>
+    </ToastProvider>
   );
 }

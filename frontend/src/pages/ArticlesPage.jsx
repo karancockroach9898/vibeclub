@@ -5,6 +5,8 @@ import { apiFetch } from '../lib/api';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import Avatar from '../components/Avatar';
+import { getVibeStyle } from '../utils/vibeTheme';
+import Skeleton from '../components/Skeleton';
 
 export default function ArticlesPage() {
   const { user, setUser, socket } = useAuth();
@@ -178,17 +180,18 @@ export default function ArticlesPage() {
     : articles;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6">
+    <div className="mx-auto max-w-[1380px] px-4 py-6 sm:px-7 md:py-9">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-ink">Moments</h1>
-          <p className="text-sm text-muted">
-            Founder notes, build logs, and lessons—join the author&apos;s group directly.
+          <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-accent">FIELD NOTES / PEOPLE MAKING THINGS</div>
+          <h1 className="font-display text-4xl font-extrabold text-ink sm:text-5xl">Moments from the messy middle.</h1>
+          <p className="mt-1 text-sm text-muted">
+            Build logs, sharp lessons, and notes from people in the arena.
           </p>
         </div>
         <button
           onClick={() => (user ? setShowCreate(true) : navigate('/auth'))}
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
+          className="rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-accent-ink hover:bg-accent-hover"
         >
           + Write Article
         </button>
@@ -226,14 +229,19 @@ export default function ArticlesPage() {
       )}
 
       {loading ? (
-        <div className="mt-8 text-sm text-muted">Loading articles...</div>
+        <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(250px,.65fr)]">
+          <div className="space-y-4"><Skeleton className="h-[420px] rounded-3xl" /><Skeleton className="h-64 rounded-3xl" /></div>
+          <Skeleton className="hidden h-80 rounded-3xl lg:block" />
+        </div>
       ) : visibleArticles.length === 0 ? (
-        <div className="mt-8 rounded-xl border border-dashed border-line bg-surface p-10 text-center text-sm text-muted">
-          No articles found yet.
+        <div className="mt-6 rounded-[2rem] border border-line bg-surface px-6 py-14 text-center">
+          <div className="font-editorial text-5xl text-accent">A page waiting to happen.</div>
+          <p className="mt-3 text-sm text-muted">No stories here yet. Share a lesson from your build.</p>
         </div>
       ) : (
-        <div className="mt-5 space-y-4">
-          {visibleArticles.map((article) => {
+        <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(250px,.65fr)]">
+          <div className="space-y-4">
+          {visibleArticles.map((article, articleIndex) => {
             const canDelete =
               user &&
               (String(article.authorId?._id || article.authorId) === String(user._id) ||
@@ -246,7 +254,8 @@ export default function ArticlesPage() {
               <article
                 key={article._id}
                 id={`article-${article._id}`}
-                className="rounded-2xl border border-line bg-surface p-5 shadow-sm"
+                style={getVibeStyle(article.tag)}
+                className={`vibe-glow rounded-[1.65rem] border border-line bg-surface shadow-sm ${articleIndex === 0 ? 'p-6 sm:p-8' : 'p-5'}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
@@ -287,11 +296,14 @@ export default function ArticlesPage() {
                   </div>
                 </div>
 
-                <div className="mt-4">
-                  <span className="rounded-full border border-line bg-canvas px-2.5 py-1 text-xs font-medium text-accent">#{article.tag}</span>
-                  <h2 className="mt-3 text-lg font-semibold text-ink">{article.title}</h2>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="vibe-pill rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium">#{article.tag}</span>
+                  <span className="font-mono text-[9px] uppercase tracking-wider text-muted">{Math.max(1, Math.ceil((article.content || '').trim().split(/\s+/).filter(Boolean).length / 220))} min read</span>
                 </div>
-                <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink">
+                <h2 className={`mt-4 font-display font-bold leading-[1.04] text-ink ${articleIndex === 0 ? 'text-3xl sm:text-5xl' : 'text-2xl'}`}>
+                  {articleIndex === 0 ? <span className="font-editorial font-normal">{article.title}</span> : article.title}
+                </h2>
+                <p className={`mt-4 whitespace-pre-wrap leading-relaxed text-muted ${articleIndex === 0 ? 'text-base sm:text-lg' : 'text-sm'}`}>
                   {article.content}
                 </p>
 
@@ -320,7 +332,7 @@ export default function ArticlesPage() {
                                 to={`/groups/${g._id}`}
                                 className="rounded bg-accent px-2 py-0.5 font-medium text-white"
                               >
-                                View Group
+                                Knock on room →
                               </Link>
                             ) : g.myStatus === 'pending' ? (
                               <span className="rounded bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
@@ -331,7 +343,7 @@ export default function ArticlesPage() {
                                 onClick={() => (user ? setJoinTarget(g) : navigate('/auth'))}
                                 className="rounded bg-accent px-2 py-0.5 font-medium text-white hover:bg-accent-hover"
                               >
-                                Join Group
+                                Knock on room →
                               </button>
                             ) : (
                               <span className="text-muted">{full ? 'Full' : 'Closed'}</span>
@@ -413,6 +425,24 @@ export default function ArticlesPage() {
               </article>
             );
           })}
+          </div>
+          <aside className="sticky top-6 hidden space-y-4 lg:block">
+            <section className="vibe-glow rounded-[1.65rem] border border-line bg-surface p-6" style={{ '--vibe-color': '#FF5C35' }}>
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">The build log</p>
+              <h2 className="mt-3 font-display text-2xl font-bold leading-tight text-ink">Progress is a story, too.</h2>
+              <p className="mt-2 text-sm leading-6 text-muted">Write the thing you wish you could have read before you started.</p>
+              <button onClick={() => (user ? setShowCreate(true) : navigate('/auth'))} className="mt-5 w-full rounded-full bg-accent px-4 py-3 text-sm font-bold text-accent-ink transition active:scale-[0.98]">
+                Publish a field note ↗
+              </button>
+            </section>
+            <section className="rounded-[1.65rem] border border-line bg-elevated p-5">
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">Around the clubhouse</p>
+              <div className="mt-4 space-y-3 text-sm">
+                <Link to="/" className="flex items-center justify-between text-ink hover:text-accent"><span>Find a room</span><span>↗</span></Link>
+                <Link to="/ai" className="flex items-center justify-between text-ink hover:text-accent"><span>Ask the co-pilot</span><span>↗</span></Link>
+              </div>
+            </section>
+          </aside>
         </div>
       )}
 

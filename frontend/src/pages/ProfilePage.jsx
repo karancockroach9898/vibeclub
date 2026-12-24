@@ -3,6 +3,8 @@ import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import { apiFetch } from '../lib/api';
+import { getVibeStyle } from '../utils/vibeTheme';
+import Skeleton from '../components/Skeleton';
 
 const COLOR_SWATCHES = ['#0F766E', '#B45309', '#9A3412', '#4D7C0F', '#1D4ED8', '#BE123C'];
 const TABS = ['My Groups', 'My Articles', 'Saved'];
@@ -53,7 +55,7 @@ export default function ProfilePage() {
 
   if (!user) return <Navigate to="/auth" replace />;
   if (loading) {
-    return <div className="mx-auto max-w-4xl px-4 py-10 text-sm text-muted">Loading profile...</div>;
+    return <div className="mx-auto max-w-4xl space-y-4 px-4 py-10"><Skeleton className="h-52 rounded-3xl" /><Skeleton className="h-96 rounded-3xl" /></div>;
   }
   if (!form) {
     return <div className="mx-auto max-w-4xl px-4 py-10 text-sm text-red-600">{error || 'Unable to load profile.'}</div>;
@@ -86,12 +88,44 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
-      <header className="mb-6 flex items-center gap-4">
-        <Avatar user={{ ...user, ...form }} size="lg" />
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-accent">Builder profile</p>
-          <h1 className="text-2xl font-bold text-ink">Make your work visible.</h1>
-          <p className="mt-1 text-sm text-muted">Help the right people find you and build together.</p>
+      <header style={getVibeStyle(user.vibeTag)} className="vibe-glow relative mb-6 overflow-hidden rounded-[2rem] border border-line bg-surface">
+        <div className="h-28 sm:h-36" style={{ background: 'linear-gradient(115deg, color-mix(in srgb, var(--vibe-color) 45%, var(--bg-elevated)), var(--bg-elevated))' }} />
+        <div className="relative -mt-12 flex flex-wrap items-end justify-between gap-4 px-5 pb-5 sm:-mt-14 sm:px-8 sm:pb-7">
+          <div className="flex min-w-0 items-end gap-4">
+            <div className="rounded-full bg-surface p-1.5 shadow-lg">
+              <Avatar user={{ ...user, ...form }} size="xl" showOnline />
+            </div>
+            <div className="min-w-0 pb-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate font-display text-3xl font-extrabold text-ink sm:text-4xl">{form.name}</h1>
+                <span className="rounded-full border border-line bg-canvas px-3 py-1 text-xs font-semibold text-accent">{form.roleBadge || 'Builder'}</span>
+              </div>
+              <p className="mt-1 text-sm text-muted">{form.location || 'Somewhere on the internet'}{form.vibeTag ? ` · #${form.vibeTag}` : ''}</p>
+            </div>
+          </div>
+          <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
+            <div className="rounded-2xl border border-line bg-canvas px-4 py-3">
+              <div className="font-mono text-lg font-semibold text-ink">{groups.length}</div>
+              <div className="text-[10px] uppercase tracking-wider text-muted">Rooms</div>
+            </div>
+            <div className="rounded-2xl border border-line bg-canvas px-4 py-3">
+              <div className="font-mono text-lg font-semibold text-ink">{articles.length}</div>
+              <div className="text-[10px] uppercase tracking-wider text-muted">Stories</div>
+            </div>
+          </div>
+        </div>
+        <div className="grid gap-3 px-5 pb-5 sm:grid-cols-[1.4fr_1fr] sm:px-8 sm:pb-7">
+          <div className="rounded-2xl border border-line bg-elevated p-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Currently building</p>
+            <p className="mt-2 text-lg font-semibold text-ink">{form.currentlyBuilding || 'The next thing worth shipping.'}</p>
+          </div>
+          <div className="flex flex-wrap content-start gap-2 rounded-2xl border border-line bg-elevated p-4">
+            <span className="w-full font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Things I bring</span>
+            {(form.skills || '').split(',').map((skill) => skill.trim()).filter(Boolean).map((skill) => (
+              <span key={skill} className="rounded-full border border-line bg-canvas px-3 py-1 text-xs text-ink">{skill}</span>
+            ))}
+            {!form.skills && <span className="text-xs text-muted">Add a few skills below.</span>}
+          </div>
         </div>
       </header>
 

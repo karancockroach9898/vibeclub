@@ -4,10 +4,10 @@ const THEME_KEY = 'vibeclub_theme';
 const ThemeContext = createContext(null);
 
 function getInitialTheme() {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'dark';
   const stored = localStorage.getItem(THEME_KEY);
   if (stored === 'light' || stored === 'dark') return stored;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'dark';
 }
 
 export function ThemeProvider({ children }) {
@@ -17,13 +17,15 @@ export function ThemeProvider({ children }) {
     const root = document.documentElement;
     if (theme === 'dark') {
       root.classList.add('dark');
+      root.dataset.theme = 'dark';
     } else {
       root.classList.remove('dark');
+      root.dataset.theme = 'light';
     }
     localStorage.setItem(THEME_KEY, theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#161B22' : '#0F766E');
+      meta.setAttribute('content', theme === 'dark' ? '#09090B' : '#FF4F17');
     }
   }, [theme]);
 

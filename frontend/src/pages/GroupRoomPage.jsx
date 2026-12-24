@@ -5,6 +5,8 @@ import { apiFetch } from '../lib/api';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import Avatar from '../components/Avatar';
+import Skeleton from '../components/Skeleton';
+import { getVibeStyle } from '../utils/vibeTheme';
 
 const RTC_CONFIG = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
@@ -506,6 +508,7 @@ export default function GroupRoomPage() {
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
+      window.dispatchEvent(new CustomEvent('vibeclub:toast', { detail: { message: 'Group link copied.' } }));
       setTimeout(() => setCopied(false), 1800);
     } catch {
       setShareError('Could not copy the link. Copy it from your browser address bar.');
@@ -654,7 +657,7 @@ export default function GroupRoomPage() {
   }
 
   if (loading) {
-    return <div className="mx-auto max-w-6xl px-4 py-10 text-sm text-slate-500">Loading group...</div>;
+    return <div className="mx-auto grid max-w-6xl gap-4 px-4 py-10"><Skeleton className="h-40 rounded-3xl" /><Skeleton className="h-[420px] rounded-3xl" /></div>;
   }
 
   if (!group) {
@@ -672,16 +675,17 @@ export default function GroupRoomPage() {
   const full = group.memberCount >= group.maxMembers;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-7 md:py-8">
+      <div style={{ ...getVibeStyle(group.vibeTag), borderTopColor: 'var(--vibe-color)' }} className="vibe-glow rounded-3xl border border-line border-t-2 bg-surface p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
+            <div className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">VIBECLUB ROOM / {String(group._id).slice(-5)}</div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900">{group.title}</h1>
-              <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+              <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">{group.title}</h1>
+              <span className="vibe-pill rounded-full border px-3 py-1 font-mono text-[10px]">
                 #{group.vibeTag}
               </span>
-              <span className="rounded bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
+              <span className="rounded-full bg-accent-soft px-3 py-1 font-mono text-[10px] font-medium text-accent">
                 {group.stage}
               </span>
               <span
@@ -692,10 +696,14 @@ export default function GroupRoomPage() {
                 {group.isOpen ? 'Open' : 'Closed'}
               </span>
             </div>
-            <p className="mt-2 text-sm text-slate-600">{group.description}</p>
-            <div className="mt-2 text-xs text-slate-500">
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted">{group.description}</p>
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
               {group.memberCount}/{group.maxMembers} members · Created by{' '}
               {group.creatorId?.name || 'Unknown'}
+              {group.creatorId?.roleBadge && <span className="rounded-full border border-line px-2 py-0.5">{group.creatorId.roleBadge}</span>}
+              <div className="flex -space-x-2">
+                {(group.members || []).slice(0, 6).map((member) => <Avatar key={member._id} user={member} size="sm" showOnline />)}
+              </div>
             </div>
           </div>
 
@@ -704,7 +712,7 @@ export default function GroupRoomPage() {
               <button
                 type="button"
                 onClick={() => setInviteOpen((value) => !value)}
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-full border border-line bg-canvas px-3.5 py-2 text-xs font-semibold text-ink hover:border-accent"
               >
                 Invite / Share
               </button>
@@ -734,7 +742,7 @@ export default function GroupRoomPage() {
             {group.isCreator && (
               <button
                 onClick={handleToggleOpen}
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-full border border-line bg-canvas px-3.5 py-2 text-xs font-semibold text-ink hover:border-accent"
               >
                 {group.isOpen ? 'Close Group' : 'Reopen Group'}
               </button>
@@ -744,7 +752,7 @@ export default function GroupRoomPage() {
                 onClick={() =>
                   setReportTarget({ type: 'group', id: group._id, label: group.title })
                 }
-                className="rounded-md border border-slate-200 px-3 py-1.5 text-xs text-slate-500 hover:text-red-600"
+                className="rounded-full border border-line px-3.5 py-2 text-xs text-muted hover:text-red-500"
               >
                 Report
               </button>
@@ -788,21 +796,21 @@ export default function GroupRoomPage() {
         </div>
       ) : (
         <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <div className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2">
-              <div className="flex gap-1">
+          <div className="flex flex-col rounded-3xl border border-line bg-surface shadow-sm lg:col-span-2">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+              <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-canvas p-1">
                 <button
                   onClick={() => setActiveTab('chat')}
-                  className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-                    activeTab === 'chat' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                    activeTab === 'chat' ? 'bg-accent text-accent-ink' : 'text-muted hover:text-ink'
                   }`}
                 >
                   Chat
                 </button>
                 <button
                   onClick={() => setActiveTab('video')}
-                  className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-                    activeTab === 'video' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                    activeTab === 'video' ? 'bg-accent text-accent-ink' : 'text-muted hover:text-ink'
                   }`}
                 >
                   Video ({callCount})
@@ -813,60 +821,69 @@ export default function GroupRoomPage() {
                       setActiveTab('requests');
                       fetchRequests();
                     }}
-                    className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
                       activeTab === 'requests'
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-600 hover:bg-slate-100'
+                        ? 'bg-accent text-accent-ink'
+                        : 'text-muted hover:text-ink'
                     }`}
                   >
                     Requests ({requests.length})
                   </button>
                 )}
               </div>
-              <span className="text-xs text-slate-400">
-                {socketReady ? 'Live' : 'Connecting...'}
+              <span className="font-mono text-[9px] uppercase tracking-wider text-muted">
+                {socketReady ? '● Live' : '◌ Connecting'}
               </span>
             </div>
 
             {activeTab === 'chat' && (
-              <div className="flex h-[480px] flex-col">
+              <div className="flex h-[calc(100dvh-19rem)] min-h-[390px] flex-col lg:h-[560px]">
                 <div className="flex-1 space-y-3 overflow-y-auto p-4">
                   {messages.length === 0 ? (
                     <p className="text-center text-sm text-slate-400">
                       No messages yet. Say hi to the squad!
                     </p>
                   ) : (
-                    messages.map((m) => {
+                    messages.map((m, index) => {
                       const mine = String(m.senderId?._id || m.senderId) === String(user._id);
+                      const previous = messages[index - 1];
+                      const sameSender = previous
+                        && String(previous.senderId?._id || previous.senderId) === String(m.senderId?._id || m.senderId)
+                        && new Date(m.createdAt) - new Date(previous.createdAt) < 5 * 60 * 1000;
                       return (
                         <div
                           key={m._id}
-                          className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}
+                          className={`group flex flex-col ${mine ? 'items-end' : 'items-start'} ${sameSender ? 'mt-1' : 'mt-4'}`}
                         >
-                          <div className="mb-0.5 flex items-center gap-2 text-xs text-slate-500">
-                            <Avatar user={m.senderId} size="xs" showOnline />
-                            <span className="font-medium text-slate-700">
-                              {m.senderId?.name || 'Member'}
-                            </span>
-                            {m.senderId?.vibeTag && <span>#{m.senderId.vibeTag}</span>}
-                            {!mine && (
-                              <button
-                                onClick={() =>
-                                  setReportTarget({
-                                    type: 'message',
-                                    id: m._id,
-                                    label: m.text.slice(0, 80),
-                                  })
-                                }
-                                className="text-slate-300 hover:text-red-500"
-                              >
-                                report
-                              </button>
-                            )}
-                          </div>
+                          {!sameSender && (
+                            <div className="mb-1 flex items-center gap-2 text-[11px] text-muted">
+                              {!mine && <Avatar user={m.senderId} size="xs" showOnline />}
+                              <span className="font-semibold text-ink">
+                                {mine ? 'You' : m.senderId?.name || 'Member'}
+                              </span>
+                              <time className="font-mono text-[9px]">
+                                {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </time>
+                              {!mine && (
+                                <button
+                                  onClick={() =>
+                                    setReportTarget({
+                                      type: 'message',
+                                      id: m._id,
+                                      label: m.text.slice(0, 80),
+                                    })
+                                  }
+                                  aria-label="Report message"
+                                  className="opacity-0 transition hover:text-red-500 group-hover:opacity-100"
+                                >
+                                  ···
+                                </button>
+                              )}
+                            </div>
+                          )}
                           <div
-                            className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
-                              mine ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-900'
+                            className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-5 ${
+                              mine ? 'rounded-br-md bg-accent text-accent-ink' : 'rounded-bl-md bg-elevated text-ink'
                             }`}
                           >
                             {m.text}
@@ -879,10 +896,11 @@ export default function GroupRoomPage() {
                 </div>
 
                 {typingUsers.length > 0 && (
-                  <div className="px-4 pb-1 text-xs text-muted">
+                  <div className="flex items-center gap-2 px-4 pb-2 text-xs text-muted">
                     {typingUsers.length === 1
                       ? `${typingUsers[0].name} is typing...`
                       : `${typingUsers.length} people typing...`}
+                    <span className="typing-dots"><i /><i /><i /></span>
                   </div>
                 )}
                 {chatError && (
@@ -893,7 +911,7 @@ export default function GroupRoomPage() {
 
                 <form
                   onSubmit={handleSendMessage}
-                  className="flex gap-2 border-t border-slate-200 p-3"
+                  className="sticky bottom-0 flex gap-2 border-t border-line bg-surface/95 p-3 backdrop-blur"
                 >
                   <input
                     type="text"
@@ -905,12 +923,12 @@ export default function GroupRoomPage() {
                       socketRef.current?.emit('chat:stop-typing', { groupId: id });
                     }}
                     placeholder="Write a message..."
-                    className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                    className="min-w-0 flex-1 rounded-full border border-line bg-canvas px-4 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={!socketReady || !chatText.trim()}
-                    className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                    className="rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-accent-ink hover:bg-accent-hover disabled:opacity-50"
                   >
                     Send
                   </button>
@@ -919,12 +937,12 @@ export default function GroupRoomPage() {
             )}
 
             {activeTab === 'video' && (
-              <div className="p-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm text-slate-600">
+              <div className="relative overflow-hidden rounded-b-3xl bg-[#09090B] p-4 text-white sm:p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 backdrop-blur">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-white/70">
                     Built-in WebRTC call · {callCount} in call
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-center gap-2 rounded-full border border-white/10 bg-black/40 p-1.5">
                     {callActive && (
                       <>
                         <button

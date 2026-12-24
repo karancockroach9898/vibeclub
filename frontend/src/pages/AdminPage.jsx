@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import Skeleton from '../components/Skeleton';
 
 const TABS = ['reports', 'users', 'groups', 'articles', 'messages'];
 
@@ -206,7 +207,7 @@ export default function AdminPage() {
               ))}
             </div>
             {loading ? (
-              <p className="text-sm text-slate-500">Loading...</p>
+              <div className="space-y-2"><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>
             ) : reports.length === 0 ? (
               <p className="text-sm text-slate-500">No reports in this view.</p>
             ) : (
@@ -274,7 +275,7 @@ export default function AdminPage() {
               className="mb-3 w-full max-w-sm rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
             />
             {loading ? (
-              <p className="text-sm text-slate-500">Loading...</p>
+              <div className="space-y-2"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
@@ -329,7 +330,7 @@ export default function AdminPage() {
 
         {tab === 'groups' && (
           loading ? (
-            <p className="text-sm text-slate-500">Loading...</p>
+            <div className="space-y-2"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
           ) : (
             <div className="space-y-2">
               {groups.map((g) => (
@@ -358,7 +359,7 @@ export default function AdminPage() {
 
         {tab === 'articles' && (
           loading ? (
-            <p className="text-sm text-slate-500">Loading...</p>
+            <div className="space-y-2"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
           ) : (
             <div className="space-y-2">
               {articles.map((a) => (
@@ -386,7 +387,7 @@ export default function AdminPage() {
 
         {tab === 'messages' && (
           loading ? (
-            <p className="text-sm text-slate-500">Loading...</p>
+            <div className="space-y-2"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
           ) : (
             <div className="space-y-2">
               {messages.map((m) => (

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import Skeleton from './Skeleton';
 
 const MUTE_KEY = 'vibeclub_notifications_muted';
 
@@ -40,16 +41,19 @@ export default function NotificationBell({ align = 'right' }) {
   const [open, setOpen] = useState(false);
   const [muted, setMuted] = useState(() => localStorage.getItem(MUTE_KEY) === 'true');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     if (!user) {
       setNotifications([]);
       setUnreadCount(0);
+      setLoading(false);
       return () => {
         active = false;
       };
     }
+    setLoading(true);
     apiFetch('/api/notifications')
       .then((data) => {
         if (!active) return;
@@ -59,6 +63,9 @@ export default function NotificationBell({ align = 'right' }) {
       })
       .catch((err) => {
         if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -134,7 +141,9 @@ export default function NotificationBell({ align = 'right' }) {
           </div>
           {error && <p className="px-4 py-2 text-xs text-red-600 dark:text-red-400">{error}</p>}
           <div className="max-h-80 overflow-y-auto">
-            {notifications.length ? notifications.map((notification) => (
+            {loading ? (
+              <div className="space-y-2 p-4"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
+            ) : notifications.length ? notifications.map((notification) => (
               <button
                 key={notification._id}
                 onClick={() => {

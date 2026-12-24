@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { apiFetch } from '../lib/api';
+import { useToast } from './Toast';
 
 export default function JoinGroupModal({ group, onClose, onJoined }) {
+  const showToast = useToast();
   const [introNote, setIntroNote] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -23,6 +25,7 @@ export default function JoinGroupModal({ group, onClose, onJoined }) {
         body: { introNote: note },
       });
       onJoined(group._id);
+      showToast('Join request sent.', 'success');
       onClose();
     } catch (err) {
       setError(err.message);

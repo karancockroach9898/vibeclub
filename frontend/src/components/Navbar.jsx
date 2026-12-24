@@ -6,27 +6,6 @@ import { MobileInstallBanner, useInstallPrompt } from './InstallPrompt';
 import Avatar from './Avatar';
 import NotificationBell from './NotificationBell';
 
-function BrandMark({ size = 24 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <rect width="28" height="28" rx="8" fill="var(--accent)" />
-      <path
-        d="M7.5 10L11.5 18.5L15.5 10"
-        stroke="#FFFFFF"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M21 11.4A4.2 4.2 0 1 0 21 17"
-        stroke="#FFFFFF"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 function IconExplore() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -115,6 +94,7 @@ export default function Navbar() {
   const { canInstall, promptInstall } = useInstallPrompt();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const openCommandPalette = () => window.dispatchEvent(new Event('vibeclub:command-open'));
 
   const navItems = [
     { to: '/', label: 'Explore', shortLabel: 'Explore', icon: IconExplore, end: true },
@@ -134,16 +114,28 @@ export default function Navbar() {
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[220px] flex-col border-r border-line bg-surface md:flex">
-        <div className="flex h-14 items-center justify-between px-4">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col border-r border-line bg-surface px-3 md:flex">
+        <div className="flex h-16 items-center justify-between px-2">
           <Link to="/" className="flex items-center gap-2.5 text-[15px] font-bold tracking-tight text-ink">
-            <BrandMark size={26} />
-            <span>VibeClub</span>
+            <span className="relative flex h-8 w-8 items-center justify-center">
+              <span className="absolute inset-0 rotate-45 rounded-[9px] bg-accent" />
+              <span className="relative font-display text-lg font-extrabold text-accent-ink">V</span>
+            </span>
+            <span className="font-display text-lg font-extrabold tracking-[-0.06em]">vibeclub<span className="text-accent">.</span></span>
           </Link>
           <NotificationBell align="left" />
         </div>
 
-        <nav className="flex-1 space-y-1 px-3 py-2">
+        <button
+          onClick={openCommandPalette}
+          className="mx-1 mb-5 flex h-10 items-center gap-2 rounded-xl border border-line bg-canvas px-3 text-xs text-muted transition hover:border-accent/50 hover:text-ink"
+        >
+          <span className="text-base">⌕</span>
+          <span className="flex-1 text-left">Quick search</span>
+          <kbd className="rounded border border-line px-1 py-0.5 font-mono text-[8px]">⌘ / CTRL K</kbd>
+        </button>
+
+        <nav className="flex-1 space-y-1 px-1 py-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -152,9 +144,9 @@ export default function Navbar() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  `relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-accent-soft text-accent'
+                      ? 'bg-accent text-accent-ink shadow-sm'
                       : 'text-muted hover:bg-canvas hover:text-ink'
                   }`
                 }
@@ -166,11 +158,11 @@ export default function Navbar() {
           })}
         </nav>
 
-        <div className="space-y-2 border-t border-line p-3">
+        <div className="space-y-2 border-t border-line px-1 py-3">
           {canInstall && (
             <button
               onClick={promptInstall}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-hover"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-accent"
             >
               <IconDownload />
               <span>Install App</span>
@@ -179,14 +171,14 @@ export default function Navbar() {
 
           <button
             onClick={toggleTheme}
-            className="flex w-full items-center justify-between rounded-lg border border-line bg-canvas px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:text-ink"
+            className="flex w-full items-center justify-between rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-medium text-muted transition-colors hover:text-ink"
           >
-            <span>{isDark ? 'Late Night' : 'Warm Studio'}</span>
+            <span>{isDark ? 'Midnight Loft' : 'Editorial Paper'}</span>
             {isDark ? <IconSun /> : <IconMoon />}
           </button>
 
           {user ? (
-            <div className="rounded-xl border border-line bg-canvas p-2.5">
+            <div className="rounded-2xl border border-line bg-canvas p-3">
               <div className="flex items-center gap-2.5">
                 <Avatar user={user} size="sm" showOnline />
                 <div className="min-w-0 flex-1">
@@ -215,13 +207,19 @@ export default function Navbar() {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-30 border-b border-line bg-surface md:hidden">
-        <div className="flex h-13 items-center justify-between px-4 py-2.5">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur-xl md:hidden">
+        <div className="flex h-14 items-center justify-between px-4 py-2.5 backdrop-blur-xl">
           <Link to="/" className="flex items-center gap-2 text-base font-bold tracking-tight text-ink">
-            <BrandMark size={24} />
-            <span>VibeClub</span>
+            <span className="relative flex h-7 w-7 items-center justify-center">
+              <span className="absolute inset-0 rotate-45 rounded-[8px] bg-accent" />
+              <span className="relative font-display text-sm font-extrabold text-accent-ink">V</span>
+            </span>
+            <span className="font-display font-extrabold tracking-tight">vibeclub<span className="text-accent">.</span></span>
           </Link>
           <div className="flex items-center gap-1.5">
+            <button onClick={openCommandPalette} aria-label="Quick search" className="rounded-lg border border-line bg-canvas p-1.5 text-muted">
+              <span className="text-lg leading-none">⌕</span>
+            </button>
             <NotificationBell align="right" />
             {canInstall && (
               <button
@@ -244,8 +242,8 @@ export default function Navbar() {
         <MobileInstallBanner />
       </header>
 
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface md:hidden">
-        <div className="flex h-14 items-center justify-around px-1">
+      <nav className="pb-safe fixed inset-x-3 bottom-3 z-30 rounded-2xl border border-line bg-surface/90 shadow-xl backdrop-blur-xl md:hidden">
+        <div className="flex min-h-14 items-center justify-around px-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -302,7 +300,7 @@ export default function Navbar() {
                 onClick={toggleTheme}
                 className="flex w-full items-center justify-between rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm font-medium text-ink"
               >
-                <span>Theme: {isDark ? 'Late Night Builder' : 'Warm Studio'}</span>
+                <span>Theme: {isDark ? 'Midnight Loft' : 'Editorial Paper'}</span>
                 {isDark ? <IconSun /> : <IconMoon />}
               </button>
 
