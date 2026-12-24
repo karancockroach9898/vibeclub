@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
-import { createRoomSocket } from '../lib/socket';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 
@@ -44,7 +43,7 @@ function VideoTile({ stream, name, vibeTag, muted = false, audioEnabled = true, 
 
 export default function GroupRoomPage() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user, socket, socketConnected } = useAuth();
   const navigate = useNavigate();
 
   const [group, setGroup] = useState(null);
@@ -54,7 +53,6 @@ export default function GroupRoomPage() {
   const [messages, setMessages] = useState([]);
   const [chatText, setChatText] = useState('');
   const [chatError, setChatError] = useState('');
-  const [socketConnected, setSocketConnected] = useState(false);
   const [socketReady, setSocketReady] = useState(false);
 
   const [callActive, setCallActive] = useState(false);
@@ -249,49 +247,45 @@ export default function GroupRoomPage() {
   }, [group?.isCreator, fetchRequests]);
 
   useEffect(() => {
-    if (!user) return undefined;
-
-    const socket = createRoomSocket();
     socketRef.current = socket;
-
-    socket.on('connect', () => {
-      setSocketConnected(true);
-    });
-
-    socket.on('disconnect', () => {
-      setSocketConnected(false);
+    if (!socket) {
       setSocketReady(false);
       joinedRoomRef.current = false;
-    });
+      return undefined;
+    }
 
-    socket.on('connect_error', (err) => {
-      setSocketConnected(false);
+    const onDisconnect = () => {
+      setSocketReady(false);
+      joinedRoomRef.current = false;
+    };
+
+    const onConnectError = (err) => {
       setSocketReady(false);
       joinedRoomRef.current = false;
       setChatError(err.message || 'Socket connection failed.');
-    });
+    };
 
-    socket.on('group:updated', (payload) => {
+    const onGroupUpdated = (payload) => {
       if (String(payload?.groupId) !== String(id)) return;
       fetchGroupRef.current?.(true);
       if (isCreatorRef.current) {
         fetchRequestsRef.current?.();
       }
-    });
+    };
 
-    socket.on('chat:message', (msg) => {
+    const onChatMessage = (msg) => {
       if (String(msg.groupId) === String(id)) {
         setMessages((prev) => [...prev, msg]);
       }
-    });
+    };
 
-    socket.on('call:presence', (payload) => {
+    const onCallPresence = (payload) => {
       if (String(payload.groupId) === String(id)) {
         setCallCount(payload.count || 0);
       }
-    });
+    };
 
-    socket.on('call:peer-joined', (payload) => {
+    const onPeerJoined = (payload) => {
       if (String(payload.groupId) !== String(id) || !callActiveRef.current) return;
       upsertRemotePeer(payload.socketId, {
         name: payload.name,
@@ -299,22 +293,22 @@ export default function GroupRoomPage() {
         audioEnabled: true,
         videoEnabled: true,
       });
-    });
+    };
 
-    socket.on('call:peer-left', (payload) => {
+    const onPeerLeft = (payload) => {
       if (String(payload.groupId) !== String(id)) return;
       teardownPeer(payload.socketId);
-    });
+    };
 
-    socket.on('call:media-state', (payload) => {
+    const onMediaState = (payload) => {
       if (String(payload.groupId) !== String(id)) return;
       upsertRemotePeer(payload.socketId, {
         audioEnabled: payload.audioEnabled,
         videoEnabled: payload.videoEnabled,
       });
-    });
+    };
 
-    socket.on('webrtc:offer', async ({ groupId, from, peer, sdp }) => {
+    const onOffer = async ({ groupId, from, peer, sdp }) => {
       if (String(groupId) !== String(id) || !callActiveRef.current) return;
       try {
         const pc = createPeerConnection(from, peer);
@@ -326,9 +320,9 @@ export default function GroupRoomPage() {
       } catch {
         setMediaError('Failed to answer incoming peer connection.');
       }
-    });
+    };
 
-    socket.on('webrtc:answer', async ({ groupId, from, sdp }) => {
+    const onAnswer = async ({ groupId, from, sdp }) => {
       if (String(groupId) !== String(id)) return;
       const pc = peersRef.current.get(from);
       if (!pc) return;
@@ -338,9 +332,9 @@ export default function GroupRoomPage() {
       } catch {
         setMediaError('Failed to complete peer connection.');
       }
-    });
+    };
 
-    socket.on('webrtc:ice', async ({ groupId, from, candidate }) => {
+    const onIce = async ({ groupId, from, candidate }) => {
       if (String(groupId) !== String(id) || !candidate) return;
       const pc = peersRef.current.get(from);
       if (pc && pc.remoteDescription) {
@@ -354,7 +348,19 @@ export default function GroupRoomPage() {
         list.push(candidate);
         pendingIceRef.current.set(from, list);
       }
-    });
+    };
+
+    socket.on('disconnect', onDisconnect);
+    socket.on('connect_error', onConnectError);
+    socket.on('group:updated', onGroupUpdated);
+    socket.on('chat:message', onChatMessage);
+    socket.on('call:presence', onCallPresence);
+    socket.on('call:peer-joined', onPeerJoined);
+    socket.on('call:peer-left', onPeerLeft);
+    socket.on('call:media-state', onMediaState);
+    socket.on('webrtc:offer', onOffer);
+    socket.on('webrtc:answer', onAnswer);
+    socket.on('webrtc:ice', onIce);
 
     return () => {
       cleanupCall(true);
@@ -362,18 +368,26 @@ export default function GroupRoomPage() {
         socket.emit('room:leave', { groupId: id });
         joinedRoomRef.current = false;
       }
-      socket.disconnect();
-      socketRef.current = null;
-      setSocketConnected(false);
+      socket.off('disconnect', onDisconnect);
+      socket.off('connect_error', onConnectError);
+      socket.off('group:updated', onGroupUpdated);
+      socket.off('chat:message', onChatMessage);
+      socket.off('call:presence', onCallPresence);
+      socket.off('call:peer-joined', onPeerJoined);
+      socket.off('call:peer-left', onPeerLeft);
+      socket.off('call:media-state', onMediaState);
+      socket.off('webrtc:offer', onOffer);
+      socket.off('webrtc:answer', onAnswer);
+      socket.off('webrtc:ice', onIce);
       setSocketReady(false);
     };
-  }, [id, user, cleanupCall, createPeerConnection, flushPendingIce, teardownPeer, upsertRemotePeer]);
+  }, [id, socket, cleanupCall, createPeerConnection, flushPendingIce, teardownPeer, upsertRemotePeer]);
 
   useEffect(() => {
     if (!user || group?.myStatus !== 'accepted') {
       if (joinedRoomRef.current) {
         cleanupCall(false);
-        socketRef.current?.emit('room:leave', { groupId: id });
+        socket?.emit('room:leave', { groupId: id });
         joinedRoomRef.current = false;
       }
       setSocketReady(false);
@@ -390,8 +404,8 @@ export default function GroupRoomPage() {
         if (!cancelled) setChatError(err.message);
       });
 
-    if (socketConnected && socketRef.current) {
-      socketRef.current.emit('room:join', { groupId: id }, (ack) => {
+    if (socketConnected && socket) {
+      socket.emit('room:join', { groupId: id }, (ack) => {
         if (cancelled) return;
         if (ack?.ok) {
           joinedRoomRef.current = true;
@@ -407,7 +421,7 @@ export default function GroupRoomPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, user, group?.myStatus, socketConnected, cleanupCall]);
+  }, [id, user, group?.myStatus, socket, socketConnected, cleanupCall]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });

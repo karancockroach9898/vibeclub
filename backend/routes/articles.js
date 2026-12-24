@@ -123,6 +123,11 @@ router.post('/', requireAuth, async (req, res, next) => {
       .lean();
 
     const [article] = await attachAuthorGroups([row], req.user);
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('articles:changed', { articleId: String(created._id) });
+      io.emit('admin:changed', { type: 'article', articleId: String(created._id) });
+    }
     return res.status(201).json({ article });
   } catch (err) {
     return next(err);
@@ -161,6 +166,11 @@ router.delete('/:id', requireAuth, async (req, res, next) => {
       return res.status(403).json({ error: 'Not authorized to delete this article.' });
     }
     await article.deleteOne();
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('articles:changed', { articleId: String(req.params.id) });
+      io.emit('admin:changed', { type: 'article', articleId: String(req.params.id) });
+    }
     return res.json({ ok: true });
   } catch (err) {
     return next(err);

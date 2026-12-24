@@ -92,6 +92,10 @@ router.patch('/reports/:id', async (req, res, next) => {
     if (!report) {
       return res.status(404).json({ error: 'Report not found.' });
     }
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('admin:changed', { type: 'report', reportId: String(report._id) });
+    }
     return res.json({ report });
   } catch (err) {
     return next(err);
@@ -132,6 +136,13 @@ router.patch('/users/:id/ban', async (req, res, next) => {
     user.isBanned =
       req.body.isBanned !== undefined ? Boolean(req.body.isBanned) : !user.isBanned;
     await user.save();
+    const io = req.app.get('io');
+    if (io) {
+      if (user.isBanned) {
+        io.in(`user:${String(user._id)}`).disconnectSockets(true);
+      }
+      io.emit('admin:changed', { type: 'user', userId: String(user._id) });
+    }
     return res.json({ user: user.toJSON() });
   } catch (err) {
     return next(err);
@@ -210,6 +221,14 @@ router.delete('/groups/:id', async (req, res, next) => {
         { status: 'resolved' }
       ),
     ]);
+    const io = req.app.get('io');
+    if (io) {
+      const gKey = String(group._id);
+      const cKey = String(group.creatorId?._id || group.creatorId);
+      io.to(`group:${gKey}`).to(`user:${cKey}`).emit('group:updated', { groupId: gKey });
+      io.emit('groups:changed', { groupId: gKey });
+      io.emit('admin:changed', { type: 'group', groupId: gKey });
+    }
     return res.json({ ok: true });
   } catch (err) {
     return next(err);
@@ -229,6 +248,11 @@ router.delete('/articles/:id', async (req, res, next) => {
       { targetType: 'article', targetId: article._id, status: 'open' },
       { status: 'resolved' }
     );
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('articles:changed', { articleId: String(article._id) });
+      io.emit('admin:changed', { type: 'article', articleId: String(article._id) });
+    }
     return res.json({ ok: true });
   } catch (err) {
     return next(err);
@@ -248,6 +272,12 @@ router.delete('/messages/:id', async (req, res, next) => {
       { targetType: 'message', targetId: message._id, status: 'open' },
       { status: 'resolved' }
     );
+    const io = req.app.get('io');
+    if (io) {
+      const gKey = String(message.groupId?._id || message.groupId);
+      io.to(`group:${gKey}`).emit('group:updated', { groupId: gKey });
+      io.emit('admin:changed', { type: 'message', messageId: String(message._id) });
+    }
     return res.json({ ok: true });
   } catch (err) {
     return next(err);

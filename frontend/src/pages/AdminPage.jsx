@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 
 const TABS = ['reports', 'users', 'groups', 'articles', 'messages'];
 
 export default function AdminPage() {
-  const { user } = useAuth();
+  const { user, socket } = useAuth();
   const [tab, setTab] = useState('reports');
   const [counts, setCounts] = useState(null);
   const [reports, setReports] = useState([]);
@@ -27,8 +27,8 @@ export default function AdminPage() {
     }
   }, []);
 
-  const loadTab = useCallback(async () => {
-    setLoading(true);
+  const loadTab = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
       if (tab === 'reports') {
@@ -52,17 +52,42 @@ export default function AdminPage() {
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [tab, reportFilter, userSearch]);
+
+  const loadOverviewRef = useRef(loadOverview);
+  const loadTabRef = useRef(loadTab);
+  useEffect(() => {
+    loadOverviewRef.current = loadOverview;
+  }, [loadOverview]);
+  useEffect(() => {
+    loadTabRef.current = loadTab;
+  }, [loadTab]);
 
   useEffect(() => {
     if (user?.role === 'admin') loadOverview();
   }, [user, loadOverview]);
 
   useEffect(() => {
-    if (user?.role === 'admin') loadTab();
+    if (user?.role === 'admin') loadTab(false);
   }, [user, loadTab]);
+
+  useEffect(() => {
+    if (!socket || user?.role !== 'admin') return undefined;
+    const onChanged = () => {
+      loadOverviewRef.current();
+      loadTabRef.current(true);
+    };
+    socket.on('admin:changed', onChanged);
+    socket.on('groups:changed', onChanged);
+    socket.on('articles:changed', onChanged);
+    return () => {
+      socket.off('admin:changed', onChanged);
+      socket.off('groups:changed', onChanged);
+      socket.off('articles:changed', onChanged);
+    };
+  }, [socket, user?.role]);
 
   if (!user || user.role !== 'admin') {
     return (
@@ -83,7 +108,7 @@ export default function AdminPage() {
         method: 'PATCH',
         body: { status },
       });
-      await Promise.all([loadTab(), loadOverview()]);
+      await Promise.all([loadTab(true), loadOverview()]);
     } catch (err) {
       setError(err.message);
     }
@@ -99,7 +124,7 @@ export default function AdminPage() {
     if (!path) return;
     try {
       await apiFetch(path, { method: 'DELETE' });
-      await Promise.all([loadTab(), loadOverview()]);
+      await Promise.all([loadTab(true), loadOverview()]);
     } catch (err) {
       setError(err.message);
     }

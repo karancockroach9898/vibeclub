@@ -43,6 +43,11 @@ router.post('/', requireAuth, async (req, res, next) => {
       status: 'open',
     });
 
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('admin:changed', { type: 'report', reportId: String(report._id) });
+    }
+
     return res.status(201).json({ report });
   } catch (err) {
     return next(err);

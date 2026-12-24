@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
-import { createRoomSocket } from '../lib/socket';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 
@@ -15,7 +14,7 @@ function stageBadge(stage) {
 }
 
 export default function ExplorePage() {
-  const { user } = useAuth();
+  const { user, socket } = useAuth();
   const navigate = useNavigate();
 
   const [groups, setGroups] = useState([]);
@@ -72,15 +71,15 @@ export default function ExplorePage() {
   }, [fetchGroups]);
 
   useEffect(() => {
-    if (!user) return undefined;
-    const socket = createRoomSocket();
-    socket.on('groups:changed', () => {
+    if (!socket) return undefined;
+    const onGroupsChanged = () => {
       fetchGroupsRef.current(true);
-    });
-    return () => {
-      socket.disconnect();
     };
-  }, [user]);
+    socket.on('groups:changed', onGroupsChanged);
+    return () => {
+      socket.off('groups:changed', onGroupsChanged);
+    };
+  }, [socket]);
 
   async function handleCreate(e) {
     e.preventDefault();

@@ -18,19 +18,30 @@ function isValidId(id) {
   return mongoose.isValidObjectId(id);
 }
 
+function toId(val) {
+  if (!val) return '';
+  return String(val._id || val);
+}
+
 function emitGroupUpdate(req, { groupId, creatorId, userId } = {}) {
   const io = req.app.get('io');
   if (!io) return;
-  const gKey = String(groupId);
-  const rooms = new Set([`group:${gKey}`]);
-  if (creatorId) rooms.add(`user:${String(creatorId)}`);
-  if (userId) rooms.add(`user:${String(userId)}`);
-  let emitter = io;
-  for (const room of rooms) {
-    emitter = emitter.to(room);
+  const gKey = toId(groupId);
+  const cKey = toId(creatorId);
+  const uKey = toId(userId);
+  const rooms = new Set();
+  if (gKey) rooms.add(`group:${gKey}`);
+  if (cKey) rooms.add(`user:${cKey}`);
+  if (uKey) rooms.add(`user:${uKey}`);
+  if (rooms.size) {
+    let emitter = io;
+    for (const room of rooms) {
+      emitter = emitter.to(room);
+    }
+    emitter.emit('group:updated', { groupId: gKey });
   }
-  emitter.emit('group:updated', { groupId: gKey });
   io.emit('groups:changed', { groupId: gKey });
+  io.emit('admin:changed', { type: 'group', groupId: gKey });
 }
 
 async function getMemberCounts(groupIds) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
@@ -6,7 +6,7 @@ import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 
 export default function ArticlesPage() {
-  const { user } = useAuth();
+  const { user, socket } = useAuth();
   const navigate = useNavigate();
 
   const [articles, setArticles] = useState([]);
@@ -24,8 +24,8 @@ export default function ArticlesPage() {
   const [joinTarget, setJoinTarget] = useState(null);
   const [reportTarget, setReportTarget] = useState(null);
 
-  const fetchArticles = useCallback(async () => {
-    setLoading(true);
+  const fetchArticles = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
       const params = new URLSearchParams();
@@ -36,14 +36,32 @@ export default function ArticlesPage() {
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [q, tag]);
 
+  const fetchArticlesRef = useRef(fetchArticles);
   useEffect(() => {
-    const timer = setTimeout(fetchArticles, 180);
+    fetchArticlesRef.current = fetchArticles;
+  }, [fetchArticles]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => fetchArticles(false), 180);
     return () => clearTimeout(timer);
   }, [fetchArticles]);
+
+  useEffect(() => {
+    if (!socket) return undefined;
+    const onChanged = () => {
+      fetchArticlesRef.current(true);
+    };
+    socket.on('articles:changed', onChanged);
+    socket.on('groups:changed', onChanged);
+    return () => {
+      socket.off('articles:changed', onChanged);
+      socket.off('groups:changed', onChanged);
+    };
+  }, [socket]);
 
   async function handleCreate(e) {
     e.preventDefault();

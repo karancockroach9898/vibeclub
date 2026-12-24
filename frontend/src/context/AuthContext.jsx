@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { apiFetch, getToken, setToken } from '../lib/api';
+import { createRoomSocket } from '../lib/socket';
 
 const AuthContext = createContext(null);
 
@@ -7,6 +8,8 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [bannedMessage, setBannedMessage] = useState('');
+  const [socket, setSocket] = useState(null);
+  const [socketConnected, setSocketConnected] = useState(false);
 
   const logout = useCallback(() => {
     setToken('');
@@ -39,6 +42,44 @@ export function AuthProvider({ children }) {
     loadMe();
   }, [loadMe]);
 
+  const userId = user?._id || '';
+
+  useEffect(() => {
+    if (!userId || !getToken()) {
+      setSocket(null);
+      setSocketConnected(false);
+      return undefined;
+    }
+
+    const s = createRoomSocket();
+    setSocket(s);
+    setSocketConnected(s.connected);
+
+    const onConnect = () => setSocketConnected(true);
+    const onDisconnect = () => setSocketConnected(false);
+    const onConnectError = (err) => {
+      setSocketConnected(false);
+      if (err?.message === 'Account is banned') {
+        setBannedMessage('Account is banned.');
+        setToken('');
+        setUser(null);
+      }
+    };
+
+    s.on('connect', onConnect);
+    s.on('disconnect', onDisconnect);
+    s.on('connect_error', onConnectError);
+
+    return () => {
+      s.off('connect', onConnect);
+      s.off('disconnect', onDisconnect);
+      s.off('connect_error', onConnectError);
+      s.disconnect();
+      setSocket(null);
+      setSocketConnected(false);
+    };
+  }, [userId]);
+
   const login = useCallback(async (email, password) => {
     const data = await apiFetch('/api/auth/login', {
       method: 'POST',
@@ -63,7 +104,19 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
-  const value = { user, setUser, loading, bannedMessage, setBannedMessage, login, signup, logout, loadMe };
+  const value = {
+    user,
+    setUser,
+    loading,
+    bannedMessage,
+    setBannedMessage,
+    login,
+    signup,
+    logout,
+    loadMe,
+    socket,
+    socketConnected,
+  };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

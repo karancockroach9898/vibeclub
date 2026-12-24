@@ -139,7 +139,8 @@ function setupSocket(io) {
 
   io.on('connection', (socket) => {
     const joinedCalls = new Set();
-    socket.join(`user:${String(socket.user._id)}`);
+    const userId = String(socket.user._id?._id || socket.user._id);
+    socket.join(`user:${userId}`);
 
     socket.on('room:join', async ({ groupId } = {}, ack) => {
       try {
