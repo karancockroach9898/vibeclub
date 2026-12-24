@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import GroupCard from '../components/GroupCard';
@@ -10,7 +10,7 @@ import Skeleton from '../components/Skeleton';
 
 const STAGES = ['Idea', 'Building', 'Launched'];
 
-export default function ExplorePage() {
+export default function ExplorePage({ mineOnly = false }) {
   const { user, setUser, socket, onlineUsers } = useAuth();
   const navigate = useNavigate();
   const searchRef = useRef(null);
@@ -18,6 +18,7 @@ export default function ExplorePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [vibeTag, setVibeTag] = useState('');
   const [stage, setStage] = useState('');
   const [activeOnly, setActiveOnly] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
@@ -25,13 +26,16 @@ export default function ExplorePage() {
   const [reportTarget, setReportTarget] = useState(null);
 
   const fetchGroups = useCallback(async (silent = false) => {
+    if (mineOnly && !user) return;
     if (!silent) setLoading(true);
     setError('');
     try {
       const params = new URLSearchParams();
       if (query.trim()) params.set('q', query.trim());
       if (stage) params.set('stage', stage);
-      params.set('openOnly', 'true');
+      if (vibeTag) params.set('vibeTag', vibeTag);
+      if (mineOnly) params.set('mine', 'true');
+      else params.set('openOnly', 'true');
       const data = await apiFetch(`/api/groups?${params.toString()}`);
       setGroups(data.groups || []);
     } catch (err) {
@@ -39,7 +43,7 @@ export default function ExplorePage() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [query, stage]);
+  }, [query, stage, vibeTag, mineOnly, user]);
 
   const fetchGroupsRef = useRef(fetchGroups);
   useEffect(() => { fetchGroupsRef.current = fetchGroups; }, [fetchGroups]);
@@ -98,14 +102,16 @@ export default function ExplorePage() {
     setGroups((current) => current.map((group) => group._id === groupId ? { ...group, myStatus: 'pending' } : group));
   }
 
+  if (mineOnly && !user) return <Navigate to="/auth" replace />;
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-7 md:py-10">
       <header className="mb-7">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Discover</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{mineOnly ? 'Your spaces' : 'Discover'}</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Find your next room.</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Small, focused groups for people turning early ideas into real work.</p>
+            <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{mineOnly ? 'My Groups' : 'Find your next room.'}</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{mineOnly ? 'The rooms you have joined and build with.' : 'Small, focused groups for people turning early ideas into real work.'}</p>
           </div>
           <Link to="/groups/new" className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white hover:bg-accent-hover">
             Create group <ArrowRight size={17} strokeWidth={1.75} />
@@ -128,16 +134,23 @@ export default function ExplorePage() {
             </select>
           </label>
         </div>
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        {!mineOnly && <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
           <button onClick={() => { setActiveOnly(false); setSavedOnly(false); }} aria-pressed={!activeOnly && !savedOnly} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${!activeOnly && !savedOnly ? 'bg-accent text-white' : 'border border-line bg-surface text-muted hover:text-ink'}`}>All groups</button>
           <button onClick={() => setActiveOnly((value) => !value)} aria-pressed={activeOnly} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${activeOnly ? 'bg-accent text-white' : 'border border-line bg-surface text-muted hover:text-ink'}`}>Active now</button>
+          {[
+            ['Hustle', 'Startup Hustle'],
+            ['Tech', 'Tech Builders'],
+            ['Design', 'Design & Growth'],
+          ].map(([label, value]) => (
+            <button key={value} onClick={() => setVibeTag(vibeTag === value ? '' : value)} aria-pressed={vibeTag === value} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${vibeTag === value ? 'bg-accent text-white' : 'border border-line bg-surface text-muted hover:text-ink'}`}>{label}</button>
+          ))}
           {user && <button onClick={() => setSavedOnly((value) => !value)} aria-pressed={savedOnly} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${savedOnly ? 'bg-accent text-white' : 'border border-line bg-surface text-muted hover:text-ink'}`}>Saved</button>}
-        </div>
+        </div>}
       </section>
 
       {error && <p role="status" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       <div className="mb-3 mt-7 flex items-center justify-between">
-        <h2 className="text-lg font-bold tracking-tight text-ink">{activeOnly ? 'Active rooms' : savedOnly ? 'Saved rooms' : 'Open to new members'}</h2>
+        <h2 className="text-lg font-bold tracking-tight text-ink">{mineOnly ? 'Joined rooms' : activeOnly ? 'Active rooms' : savedOnly ? 'Saved rooms' : 'Open to new members'}</h2>
         {!loading && <span className="font-mono text-xs text-muted">{String(visibleGroups.length).padStart(2, '0')} rooms</span>}
       </div>
       {loading ? (

@@ -26,7 +26,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={showToast}>
       {children}
-      <div className="pointer-events-none fixed right-4 top-4 z-[100] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2 max-sm:left-1/2 max-sm:right-auto max-sm:top-3 max-sm:-translate-x-1/2">
+      <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2 max-md:bottom-auto max-md:left-1/2 max-md:right-auto max-md:top-3 max-md:-translate-x-1/2">
         {toasts.map((toast) => (
           <div key={toast.id} role="status" className={`pointer-events-auto flex items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-medium text-ink shadow-xl ${toast.type === 'error' ? 'border-red-500/50' : ''}`}>
             {toast.type === 'error' ? <AlertCircle size={18} className="shrink-0 text-red-500" /> : <CheckCircle2 size={18} className="shrink-0 text-accent" />}

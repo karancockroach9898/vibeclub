@@ -31,7 +31,7 @@ export default function ArticleCreatePage() {
         },
       });
       window.dispatchEvent(new CustomEvent('vibeclub:toast', { detail: { message: 'Your note is published.' } }));
-      navigate(`/articles#article-${data.article._id}`);
+      navigate(`/articles/${data.article._id}`);
     } catch (err) {
       setError(err.message || 'Could not publish your note.');
     } finally {

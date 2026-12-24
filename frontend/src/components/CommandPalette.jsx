@@ -74,6 +74,7 @@ export default function CommandPalette() {
       { kind: 'route', label: 'Explore', detail: 'Find builder crews', path: '/explore' },
       { kind: 'route', label: 'Articles', detail: 'Read build notes', path: '/articles' },
       { kind: 'route', label: 'AI Co-Pilot', detail: 'Match or plan', path: '/ai' },
+      ...(user ? [{ kind: 'route', label: 'My Groups', detail: 'Your joined rooms', path: '/groups/mine' }] : []),
       ...(user ? [{ kind: 'route', label: 'Profile', detail: 'Your builder card', path: '/profile' }] : []),
       ...(user?.role === 'admin' ? [{ kind: 'route', label: 'Admin', detail: 'Community controls', path: '/admin' }] : []),
       { kind: 'create', label: 'Create Group', detail: 'Start a new room', path: '/groups/new' },
@@ -88,7 +89,7 @@ export default function CommandPalette() {
         kind: 'route',
         label: article.title,
         detail: `Article · #${article.tag}`,
-        path: `/articles#article-${article._id}`,
+        path: `/articles/${article._id}`,
       })),
     ];
     const cleanQuery = query.trim().toLowerCase();

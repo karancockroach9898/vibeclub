@@ -8,7 +8,7 @@ import Skeleton from '../components/Skeleton';
 import { useToast } from '../components/Toast';
 
 const COLOR_SWATCHES = ['#0F766E', '#B45309', '#9A3412', '#4D7C0F', '#1D4ED8', '#BE123C'];
-const TABS = ['My Groups', 'My Articles', 'Saved'];
+const TABS = ['My Rooms', 'My Articles', 'Bookmarks'];
 
 export default function ProfilePage() {
   const { user, setUser, logout } = useAuth();
@@ -106,13 +106,17 @@ export default function ProfilePage() {
     navigate('/auth');
   }
 
+  const createdGroupsCount = groups.filter((group) => (
+    String(group.creatorId?._id || group.creatorId) === String(user._id)
+  )).length;
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
       <header className="rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-8">
         <div className="flex items-center gap-5 sm:gap-9">
           <Avatar user={{ ...user, ...form }} size="xl" showOnline showRing />
           <div className="grid min-w-0 flex-1 grid-cols-3 text-center">
-            {[['Groups', groups.length], ['Articles', articles.length], ['Saved', savedGroupItems.length + savedArticleItems.length]].map(([label, count]) => (
+            {[['Groups Created', createdGroupsCount], ['Articles Authored', articles.length], ['Saved Items', savedGroupItems.length + savedArticleItems.length]].map(([label, count]) => (
               <div key={label}><p className="text-xl font-extrabold text-ink sm:text-2xl">{count}</p><p className="mt-1 text-xs text-muted">{label}</p></div>
             ))}
           </div>
@@ -124,6 +128,7 @@ export default function ProfilePage() {
           </div>
           {form.location && <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted"><MapPin size={13} />{form.location}</p>}
           <p className="mt-3 text-sm font-semibold text-ink">Currently building: <span className="font-medium text-muted">{form.currentlyBuilding || 'Something new'}</span></p>
+          {form.vibeTag && <p className="mt-2 text-sm text-muted">Vibe: <span className="font-medium text-ink">{form.vibeTag}</span></p>}
           {form.bio && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted">{form.bio}</p>}
           {(form.skills || '').split(',').map((skill) => skill.trim()).filter(Boolean).length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
@@ -212,12 +217,12 @@ export default function ProfilePage() {
         <div className="grid grid-cols-3 gap-2 border-b border-line pb-2">
           {TABS.map((tab) => (
             <button key={tab} onClick={() => setActiveTab(tab)} className={`inline-flex items-center justify-center gap-2 rounded-full px-3 py-2.5 text-xs font-semibold transition ${activeTab === tab ? 'bg-accent text-white' : 'bg-surface text-muted hover:bg-canvas hover:text-ink'}`}>
-              {tab === 'My Groups' ? <Grid3X3 size={16} /> : tab === 'My Articles' ? <BookOpen size={16} /> : <Bookmark size={16} />}
+              {tab === 'My Rooms' ? <Grid3X3 size={16} /> : tab === 'My Articles' ? <BookOpen size={16} /> : <Bookmark size={16} />}
               {tab}
             </button>
           ))}
         </div>
-        {activeTab === 'My Groups' ? (
+        {activeTab === 'My Rooms' ? (
           <div className="grid gap-3 py-4 sm:grid-cols-2">
             {groups.length ? groups.map((group) => (
               <Link key={group._id} to={`/groups/${group._id}`} className="rounded-xl border border-line bg-surface p-4 hover:border-accent">
@@ -229,11 +234,11 @@ export default function ProfilePage() {
         ) : activeTab === 'My Articles' ? (
           <div className="space-y-3 py-4">
             {articles.length ? articles.map((article) => (
-              <article key={article._id} className="rounded-xl border border-line bg-surface p-4">
+              <Link key={article._id} to={`/articles/${article._id}`} className="block rounded-xl border border-line bg-surface p-4 hover:border-accent">
                 <h2 className="font-semibold text-ink">{article.title}</h2>
                 <p className="mt-1 text-xs text-muted">#{article.tag}</p>
                 <p className="mt-2 line-clamp-3 text-sm text-muted">{article.content}</p>
-              </article>
+              </Link>
             )) : <p className="py-3 text-sm text-muted">No articles published yet.</p>}
           </div>
         ) : (
@@ -250,7 +255,7 @@ export default function ProfilePage() {
             <div className="space-y-2">
               <h2 className="text-sm font-semibold text-ink">Saved articles</h2>
               {savedArticleItems.length ? savedArticleItems.map((article) => (
-                <Link key={article._id} to={`/articles#article-${article._id}`} className="block rounded-xl border border-line bg-surface p-3 hover:border-accent">
+                <Link key={article._id} to={`/articles/${article._id}`} className="block rounded-xl border border-line bg-surface p-3 hover:border-accent">
                   <span className="text-sm font-medium text-ink">{article.title}</span>
                   <span className="mt-1 block text-xs text-muted">#{article.tag}</span>
                 </Link>

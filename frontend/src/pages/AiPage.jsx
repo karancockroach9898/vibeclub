@@ -5,6 +5,40 @@ import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import Skeleton from '../components/Skeleton';
 
+function InlineMarkdown({ text }) {
+  return String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={index} className="font-semibold text-ink">{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return <code key={index} className="rounded bg-canvas px-1.5 py-0.5 font-mono text-xs text-ink">{part.slice(1, -1)}</code>;
+    }
+    return <span key={index}>{part}</span>;
+  });
+}
+
+function MarkdownReply({ content }) {
+  return String(content).split(/```/).map((block, blockIndex) => {
+    if (blockIndex % 2 === 1) {
+      const newline = block.indexOf('\n');
+      const firstLine = newline < 0 ? '' : block.slice(0, newline).trim();
+      const code = newline >= 0 && /^[a-z0-9+#.-]+$/i.test(firstLine) ? block.slice(newline + 1) : block;
+      return <pre key={blockIndex} className="my-3 overflow-x-auto rounded-xl border border-line bg-[#09090B] p-4 font-mono text-xs leading-6 text-[#FAFAFA]"><code>{code.trim()}</code></pre>;
+    }
+    return block.split('\n').map((line, lineIndex) => {
+      const text = line.replace(/^#{1,3}\s+/, '').replace(/^[-*]\s+/, '');
+      if (!text.trim()) return <div key={`${blockIndex}-${lineIndex}`} className="h-2" />;
+      const isHeading = /^#{1,3}\s+/.test(line);
+      const isBullet = /^[-*]\s+/.test(line);
+      return (
+        <p key={`${blockIndex}-${lineIndex}`} className={`${isHeading ? 'mt-4 font-semibold text-ink' : ''} ${isBullet ? 'pl-4 before:mr-2 before:content-["•"]' : ''}`}>
+          <InlineMarkdown text={text} />
+        </p>
+      );
+    });
+  });
+}
+
 export default function AiPage() {
   const { user } = useAuth();
   const [mode, setMode] = useState('match');
@@ -15,9 +49,9 @@ export default function AiPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const starterPrompts = [
-    { label: 'Find a SaaS co-founder group', mode: 'match', action: 'plan', query: 'Find a SaaS co-founder group' },
-    { label: 'Roast my startup idea', mode: 'startup', action: 'idea', query: 'Roast this startup idea: ' },
-    { label: '3-day launch plan', mode: 'startup', action: 'plan', query: 'Create a 3-day launch plan for ' },
+    { label: 'Find me a SaaS co-founder', mode: 'match', action: 'plan', query: 'Find me a SaaS co-founder' },
+    { label: 'Critique my landing page pitch', mode: 'startup', action: 'idea', query: 'Critique my landing page pitch: ' },
+    { label: 'Generate a 3-day launch plan', mode: 'startup', action: 'plan', query: 'Generate a 3-day launch plan for ' },
   ];
 
   async function handleSubmit(e) {
@@ -187,7 +221,7 @@ export default function AiPage() {
           <div className="mt-5 rounded-2xl border border-line bg-canvas p-5">
             <div className="mb-3 flex items-center gap-2 border-b border-line pb-3 text-sm font-bold text-ink"><Sparkles size={17} className="text-accent" />A thought to get you started</div>
             <div className="whitespace-pre-wrap text-sm leading-relaxed text-ink">
-              {reply}
+              <MarkdownReply content={reply} />
             </div>
           </div>
         )}

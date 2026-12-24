@@ -7,30 +7,34 @@
   --bg-surface: #FFFFFF;
   --bg-elevated: #FFFFFF;
   --border-line: #E5E7EB;
-  --text-ink: #111827;
-  --text-muted: #6B7280;
-  --accent: #1E40AF;
-  --accent-hover: #1D4ED8;
-  --accent-soft: #EFF4FF;
+  --text-ink: #09090B;
+  --text-muted: #71717A;
+  --text-subtle: #A1A1AA;
+  --accent: #4F46E5;
+  --accent-hover: #4338CA;
+  --accent-soft: #EEF2FF;
   --accent-ink: #FFFFFF;
   --active: #059669;
-  --shadow-card: 0 2px 12px rgba(17, 24, 39, 0.045);
+  --shadow-card: 0 1px 3px rgba(9, 9, 11, 0.035);
+  --shadow-popover: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
   color-scheme: light;
 }
 
 .dark {
-  --bg-canvas: #0A0A0C;
-  --bg-surface: #141417;
-  --bg-elevated: #19191D;
-  --border-line: #24242A;
-  --text-ink: #F9FAFB;
-  --text-muted: #9CA3AF;
-  --accent: #2563EB;
-  --accent-hover: #3B82F6;
-  --accent-soft: rgba(37, 99, 235, 0.15);
+  --bg-canvas: #09090B;
+  --bg-surface: #121215;
+  --bg-elevated: #18181D;
+  --border-line: rgba(255, 255, 255, 0.08);
+  --text-ink: #FAFAFA;
+  --text-muted: #A1A1AA;
+  --text-subtle: #52525B;
+  --accent: #6366F1;
+  --accent-hover: #818CF8;
+  --accent-soft: rgba(99, 102, 241, 0.16);
   --accent-ink: #FFFFFF;
   --active: #059669;
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.22);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-popover: 0 20px 25px -5px rgba(0, 0, 0, 0.34), 0 8px 10px -6px rgba(0, 0, 0, 0.18);
   color-scheme: dark;
 }
 
@@ -66,6 +70,11 @@
     letter-spacing: -0.025em;
   }
 
+  .font-quote {
+    font-family: 'Newsreader', Georgia, serif;
+    font-style: italic;
+  }
+
   * {
     border-color: var(--border-line);
   }
@@ -82,6 +91,18 @@
   select {
     -webkit-tap-highlight-color: transparent;
   }
+
+  button:not(:disabled) {
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
+  .lucide {
+    stroke-width: 1.75;
+  }
 }
 
 .pb-safe {
@@ -93,8 +114,8 @@
 }
 
 .font-editorial {
-  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif !important;
-  font-style: normal !important;
+  font-family: 'Newsreader', Georgia, serif !important;
+  font-style: italic !important;
 }
 
 .vibe-glow {
@@ -114,6 +135,36 @@
 
 .shadow-card {
   box-shadow: var(--shadow-card);
+}
+
+.shadow-lg,
+.shadow-xl,
+.shadow-2xl {
+  box-shadow: var(--shadow-popover) !important;
+}
+
+.text-subtle {
+  color: var(--text-subtle);
+}
+
+.chat-bubble-mine {
+  background-color: #09090B;
+  color: #FFFFFF;
+}
+
+.dark .chat-bubble-mine {
+  background-color: #FAFAFA;
+  color: #09090B;
+}
+
+.chat-bubble-other {
+  background-color: #F4F4F5;
+  color: #18181B;
+}
+
+.dark .chat-bubble-other {
+  background-color: #27272A;
+  color: #FAFAFA;
 }
 
 .pulse-dot {

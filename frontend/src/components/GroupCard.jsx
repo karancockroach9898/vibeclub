@@ -108,7 +108,7 @@ export default function GroupCard({
           ) : group.myStatus === 'pending' ? (
             <span className="rounded-full bg-canvas px-4 py-2.5 text-xs font-semibold text-muted">Request pending</span>
           ) : group.isOpen && !full ? (
-            <button type="button" onClick={() => onJoin?.(group)} className="rounded-full bg-accent px-5 py-2.5 text-xs font-semibold text-white hover:bg-accent-hover">Request Invite</button>
+            <button type="button" onClick={() => onJoin?.(group)} className="rounded-full bg-accent px-5 py-2.5 text-xs font-semibold text-white hover:bg-accent-hover">Join Room</button>
           ) : (
             <span className="rounded-full bg-canvas px-4 py-2.5 text-xs font-semibold text-muted">{full ? 'Full' : 'Closed'}</span>
           )}

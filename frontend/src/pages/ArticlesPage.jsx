@@ -162,7 +162,7 @@ export default function ArticlesPage() {
 
   async function shareArticle(article) {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/articles#article-${article._id}`);
+      await navigator.clipboard.writeText(`${window.location.origin}/articles/${article._id}`);
       window.dispatchEvent(new CustomEvent('vibeclub:toast', { detail: { message: 'Moment link copied.' } }));
     } catch (err) {
       setError(err.message || 'Could not copy the article link.');
@@ -226,6 +226,7 @@ export default function ArticlesPage() {
             const isUpvoted = Boolean(user && (article.upvotes || []).some((id) => String(id?._id || id) === String(user._id)));
             const isSaved = savedArticleIds.has(String(article._id));
             const commentsOpen = expandedComments.has(article._id);
+            const authorRoom = article.authorGroups?.find((group) => group.isOpen && group.memberCount < group.maxMembers) || article.authorGroups?.[0];
 
             return (
               <article
@@ -278,52 +279,13 @@ export default function ArticlesPage() {
                   <span className="rounded-full bg-accent-soft px-3 py-1 text-[10px] font-semibold text-accent">#{article.tag}</span>
                   <span className="text-[10px] text-muted">{Math.max(1, Math.ceil((article.content || '').trim().split(/\s+/).filter(Boolean).length / 220))} min read</span>
                 </div>
-                <h2 className="mt-3 text-xl font-extrabold leading-snug text-ink">{article.title}</h2>
-                <p className="mt-3 break-words whitespace-pre-wrap text-sm leading-6 text-muted">
+                <h2 className="mt-3 text-xl font-bold leading-snug tracking-tight text-ink">
+                  <Link to={`/articles/${article._id}`} className="hover:text-accent">{article.title}</Link>
+                </h2>
+                <p className="mt-3 line-clamp-3 break-words whitespace-pre-wrap text-sm leading-7 text-muted">
                   {article.content}
                 </p>
-
-                {article.authorGroups?.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {article.authorGroups.map((g) => {
-                        const full = g.memberCount >= g.maxMembers;
-                        return (
-                          <div
-                            key={g._id}
-                            className="flex flex-wrap items-center gap-2 rounded-2xl bg-canvas p-2.5 text-xs"
-                          >
-                            <Link
-                              to={`/groups/${g._id}`}
-                              className="font-semibold text-ink hover:text-accent"
-                            >
-                              {g.title}
-                            </Link>
-                            {g.myStatus === 'accepted' ? (
-                              <Link
-                                to={`/groups/${g._id}`}
-                                className="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 font-semibold text-white"
-                              >
-                                Open room <ArrowRight size={14} />
-                              </Link>
-                            ) : g.myStatus === 'pending' ? (
-                              <span className="rounded-full bg-amber-100 px-3 py-1.5 font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                                Request pending
-                              </span>
-                            ) : g.isOpen && !full ? (
-                              <button
-                                onClick={() => (user ? setJoinTarget(g) : navigate('/auth'))}
-                                className="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 font-semibold text-white hover:bg-accent-hover"
-                              >
-                                Join author&apos;s room <ArrowRight size={14} />
-                              </button>
-                            ) : (
-                              <span className="text-muted">{full ? 'Full' : 'Closed'}</span>
-                            )}
-                          </div>
-                      );
-                    })}
-                  </div>
-                )}
+                <Link to={`/articles/${article._id}`} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-accent">Read full note <ArrowRight size={14} /></Link>
 
                 <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
                   <button
@@ -352,6 +314,21 @@ export default function ArticlesPage() {
                     <Share2 size={18} strokeWidth={1.8} />
                   </button>
                 </div>
+
+                {authorRoom && (
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <span className="min-w-0 truncate text-xs text-muted">Room by {article.authorId?.name || 'the author'}</span>
+                    {authorRoom.myStatus === 'accepted' ? (
+                      <Link to={`/groups/${authorRoom._id}`} className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-3.5 py-2 text-xs font-semibold text-ink hover:bg-canvas">Open room <ArrowRight size={14} /></Link>
+                    ) : authorRoom.myStatus === 'pending' ? (
+                      <span className="shrink-0 rounded-full bg-canvas px-3.5 py-2 text-xs font-medium text-muted">Request pending</span>
+                    ) : authorRoom.isOpen && authorRoom.memberCount < authorRoom.maxMembers ? (
+                      <button onClick={() => user ? setJoinTarget(authorRoom) : navigate('/auth')} className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-3.5 py-2 text-xs font-semibold text-ink hover:bg-canvas">Knock on room <ArrowRight size={14} /></button>
+                    ) : (
+                      <Link to={`/groups/${authorRoom._id}`} className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line px-3.5 py-2 text-xs font-semibold text-ink hover:bg-canvas">View room <ArrowRight size={14} /></Link>
+                    )}
+                  </div>
+                )}
 
                 {commentsOpen && (
                   <section className="mt-3 rounded-xl bg-canvas p-3">

@@ -8,6 +8,7 @@ import ExplorePage from './pages/ExplorePage';
 import LandingPage from './pages/LandingPage';
 import GroupCreatePage from './pages/GroupCreatePage';
 import ArticleCreatePage from './pages/ArticleCreatePage';
+import ArticleReaderPage from './pages/ArticleReaderPage';
 import GroupRoomPage from './pages/GroupRoomPage';
 import ArticlesPage from './pages/ArticlesPage';
 import AiPage from './pages/AiPage';
@@ -39,9 +40,11 @@ function AppRoutes() {
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/groups/new" element={<GroupCreatePage />} />
+          <Route path="/groups/mine" element={<ExplorePage mineOnly />} />
           <Route path="/groups/:id" element={<GroupRoomPage />} />
           <Route path="/articles" element={<ArticlesPage />} />
           <Route path="/articles/new" element={<ArticleCreatePage />} />
+          <Route path="/articles/:id" element={<ArticleReaderPage />} />
           <Route path="/ai" element={<AiPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/profile" element={<ProfilePage />} />

@@ -35,6 +35,11 @@ export default function LandingPage() {
   }, [loadProof]);
 
   useEffect(() => {
+    const interval = window.setInterval(loadProof, 30000);
+    return () => window.clearInterval(interval);
+  }, [loadProof]);
+
+  useEffect(() => {
     if (!socket) return undefined;
     socket.on('groups:changed', loadProof);
     socket.on('articles:changed', loadProof);
@@ -50,7 +55,7 @@ export default function LandingPage() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">VibeClub · builder community</p>
           <h1 className="mt-5 max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight text-ink sm:text-6xl">
-            Where early-stage builders assemble.
+            Where early-stage builders <span className="font-editorial font-medium">assemble.</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-muted">
             Find thoughtful collaborators, make consistent progress, and share what you learn along the way.
@@ -90,7 +95,7 @@ export default function LandingPage() {
                   </Link>
                 ))}
                 {articles.slice(0, 1).map((article) => (
-                  <Link key={article._id} to="/articles" className="flex items-center gap-3 rounded-xl p-2 hover:bg-canvas">
+                  <Link key={article._id} to={`/articles/${article._id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-canvas">
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-canvas text-muted"><BookOpen size={16} strokeWidth={1.75} /></span>
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{article.title}</span>
                     <span className="text-xs text-muted">New note</span>
