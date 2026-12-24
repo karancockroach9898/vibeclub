@@ -4,6 +4,7 @@ const Article = require('../models/Article');
 const Group = require('../models/Group');
 const Membership = require('../models/Membership');
 const { requireAuth, optionalAuth } = require('../middleware/auth');
+const { createNotification } = require('../utils/notify');
 
 const router = express.Router();
 
@@ -85,7 +86,8 @@ router.get('/', optionalAuth, async (req, res, next) => {
     const rows = await Article.find(filter)
       .sort({ createdAt: -1 })
       .limit(50)
-      .populate('authorId', 'name vibeTag skills')
+      .populate('authorId', 'name vibeTag skills avatarColor roleBadge')
+      .populate('comments.authorId', 'name avatarColor roleBadge')
       .lean();
 
     const articles = await attachAuthorGroups(rows, req.user);
@@ -119,7 +121,8 @@ router.post('/', requireAuth, async (req, res, next) => {
     });
 
     const row = await Article.findById(created._id)
-      .populate('authorId', 'name vibeTag skills')
+      .populate('authorId', 'name vibeTag skills avatarColor roleBadge')
+      .populate('comments.authorId', 'name avatarColor roleBadge')
       .lean();
 
     const [article] = await attachAuthorGroups([row], req.user);
@@ -140,13 +143,102 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid article id.' });
     }
     const row = await Article.findById(req.params.id)
-      .populate('authorId', 'name vibeTag skills bio')
+      .populate('authorId', 'name vibeTag skills bio avatarColor roleBadge')
+      .populate('comments.authorId', 'name avatarColor roleBadge')
       .lean();
     if (!row) {
       return res.status(404).json({ error: 'Article not found.' });
     }
     const [article] = await attachAuthorGroups([row], req.user);
     return res.json({ article });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/:id/upvote', requireAuth, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid article id.' });
+    }
+    const article = await Article.findById(req.params.id);
+    if (!article) {
+      return res.status(404).json({ error: 'Article not found.' });
+    }
+    const alreadyUpvoted = article.upvotes.some(
+      (userId) => String(userId) === String(req.user._id)
+    );
+    if (alreadyUpvoted) {
+      article.upvotes.pull(req.user._id);
+    } else {
+      article.upvotes.push(req.user._id);
+    }
+    await article.save();
+    const io = req.app.get('io');
+    if (io) io.emit('articles:changed', { articleId: String(article._id) });
+    return res.json({
+      upvoted: !alreadyUpvoted,
+      upvotes: article.upvotes.map(String),
+      upvoteCount: article.upvotes.length,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/:id/comments', requireAuth, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid article id.' });
+    }
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (!text || text.length > 500) {
+      return res.status(400).json({ error: 'Comment must be 1 to 500 characters.' });
+    }
+    const article = await Article.findById(req.params.id);
+    if (!article) {
+      return res.status(404).json({ error: 'Article not found.' });
+    }
+    article.comments.push({ authorId: req.user._id, text });
+    await article.save();
+    await article.populate('comments.authorId', 'name avatarColor roleBadge');
+    if (String(article.authorId) !== String(req.user._id)) {
+      await createNotification(req.app.get('io'), {
+        recipientId: article.authorId,
+        type: 'comment',
+        text: `${req.user.name} commented on your article "${article.title}".`,
+        link: `/articles#article-${article._id}`,
+      });
+    }
+    const io = req.app.get('io');
+    if (io) io.emit('articles:changed', { articleId: String(article._id) });
+    return res.status(201).json({ comment: article.comments[article.comments.length - 1] });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.delete('/:id/comments/:commentId', requireAuth, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.params.commentId)) {
+      return res.status(400).json({ error: 'Invalid id.' });
+    }
+    const article = await Article.findById(req.params.id);
+    if (!article) {
+      return res.status(404).json({ error: 'Article not found.' });
+    }
+    const comment = article.comments.id(req.params.commentId);
+    if (!comment) {
+      return res.status(404).json({ error: 'Comment not found.' });
+    }
+    if (String(comment.authorId) !== String(req.user._id) && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Not authorized to delete this comment.' });
+    }
+    comment.deleteOne();
+    await article.save();
+    const io = req.app.get('io');
+    if (io) io.emit('articles:changed', { articleId: String(article._id) });
+    return res.json({ ok: true });
   } catch (err) {
     return next(err);
   }

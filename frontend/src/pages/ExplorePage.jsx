@@ -15,7 +15,7 @@ function stageBadge(stage) {
 }
 
 export default function ExplorePage() {
-  const { user, socket, onlineUsers } = useAuth();
+  const { user, setUser, socket, onlineUsers } = useAuth();
   const navigate = useNavigate();
 
   const [groups, setGroups] = useState([]);
@@ -27,6 +27,7 @@ export default function ExplorePage() {
   const [stage, setStage] = useState('');
   const [openOnly, setOpenOnly] = useState(false);
   const [mine, setMine] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
 
   const [showCreate, setShowCreate] = useState(false);
   const [createForm, setCreateForm] = useState({
@@ -118,6 +119,24 @@ export default function ExplorePage() {
     );
   }
 
+  async function toggleSavedGroup(groupId) {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    try {
+      const data = await apiFetch(`/api/users/me/save-group/${groupId}`, { method: 'POST' });
+      setUser((current) => ({ ...current, ...data }));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  const savedGroupIds = new Set((user?.savedGroups || []).map(String));
+  const visibleGroups = savedOnly
+    ? groups.filter((group) => savedGroupIds.has(String(group._id)))
+    : groups;
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -183,6 +202,16 @@ export default function ExplorePage() {
               Mine
             </label>
           )}
+          {user && (
+            <button
+              type="button"
+              onClick={() => setSavedOnly((value) => !value)}
+              aria-pressed={savedOnly}
+              className={`rounded-full border px-3 py-1 text-xs font-medium ${savedOnly ? 'border-accent bg-accent-soft text-accent' : 'border-slate-300 text-slate-600 hover:bg-white'}`}
+            >
+              Saved
+            </button>
+          )}
         </div>
       </div>
 
@@ -194,13 +223,13 @@ export default function ExplorePage() {
 
       {loading ? (
         <div className="mt-8 text-sm text-slate-500">Loading groups...</div>
-      ) : groups.length === 0 ? (
+      ) : visibleGroups.length === 0 ? (
         <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
           No groups match your filters yet.
         </div>
       ) : (
         <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {groups.map((group) => {
+          {visibleGroups.map((group) => {
             const full = group.memberCount >= group.maxMembers;
             const canJoin = !group.myStatus || group.myStatus === 'rejected';
             return (
@@ -209,19 +238,25 @@ export default function ExplorePage() {
                 className="flex flex-col rounded-2xl border border-line bg-surface p-4 transition-shadow hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <Link
-                    to={`/groups/${group._id}`}
-                    className="text-base font-semibold text-ink hover:text-accent"
-                  >
+                  <Link to={`/groups/${group._id}`} className="text-base font-semibold text-ink hover:text-accent">
                     {group.title}
                   </Link>
-                  <span
-                    className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${stageBadge(
-                      group.stage
-                    )}`}
-                  >
-                    {group.stage}
-                  </span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleSavedGroup(group._id)}
+                      aria-label={savedGroupIds.has(String(group._id)) ? 'Remove saved group' : 'Save group'}
+                      aria-pressed={savedGroupIds.has(String(group._id))}
+                      className={`rounded-full p-1 ${savedGroupIds.has(String(group._id)) ? 'text-accent' : 'text-muted hover:text-accent'}`}
+                    >
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill={savedGroupIds.has(String(group._id)) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.75L6 21V4.75z" />
+                      </svg>
+                    </button>
+                    <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${stageBadge(group.stage)}`}>
+                      {group.stage}
+                    </span>
+                  </div>
                 </div>
 
                 <p className="mt-2 line-clamp-3 flex-1 text-sm text-muted">

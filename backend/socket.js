@@ -178,6 +178,36 @@ function setupSocket(io) {
       }
     });
 
+    socket.on('chat:typing', async ({ groupId } = {}) => {
+      try {
+        const check = await verifyMember(socket.user._id, groupId);
+        if (!check.ok) return;
+        const gKey = String(groupId);
+        socket.to(`group:${gKey}`).emit('chat:typing', {
+          groupId: gKey,
+          userId: String(check.user._id),
+          name: check.user.name,
+        });
+      } catch (err) {
+        console.error('Failed to validate chat typing event:', err);
+      }
+    });
+
+    socket.on('chat:stop-typing', async ({ groupId } = {}) => {
+      try {
+        const check = await verifyMember(socket.user._id, groupId);
+        if (!check.ok) return;
+        const gKey = String(groupId);
+        socket.to(`group:${gKey}`).emit('chat:stop-typing', {
+          groupId: gKey,
+          userId: String(check.user._id),
+          name: check.user.name,
+        });
+      } catch (err) {
+        console.error('Failed to validate chat stop-typing event:', err);
+      }
+    });
+
     socket.on('chat:send', async ({ groupId, text } = {}, ack) => {
       try {
         const cleanText = String(text || '').trim();

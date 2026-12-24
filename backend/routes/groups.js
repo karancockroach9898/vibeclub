@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const Group = require('../models/Group');
 const Membership = require('../models/Membership');
 const Message = require('../models/Message');
+const { createNotification } = require('../utils/notify');
 const { requireAuth, optionalAuth } = require('../middleware/auth');
 
 const router = express.Router();
@@ -399,6 +400,12 @@ router.post('/:id/join', requireAuth, async (req, res, next) => {
       existing.introNote = introNote;
       existing.status = 'pending';
       await existing.save();
+      await createNotification(req.app.get('io'), {
+        recipientId: group.creatorId,
+        type: 'request',
+        text: `${req.user.name} requested to join ${group.title}.`,
+        link: `/groups/${group._id}`,
+      });
       emitGroupUpdate(req, {
         groupId: group._id,
         creatorId: group.creatorId,
@@ -414,6 +421,12 @@ router.post('/:id/join', requireAuth, async (req, res, next) => {
       status: 'pending',
     });
 
+    await createNotification(req.app.get('io'), {
+      recipientId: group.creatorId,
+      type: 'request',
+      text: `${req.user.name} requested to join ${group.title}.`,
+      link: `/groups/${group._id}`,
+    });
     emitGroupUpdate(req, {
       groupId: group._id,
       creatorId: group.creatorId,
@@ -505,6 +518,12 @@ router.patch('/:id/requests/:membershipId', requireAuth, async (req, res, next) 
 
     membership.status = nextStatus;
     await membership.save();
+    await createNotification(req.app.get('io'), {
+      recipientId: membership.userId,
+      type: nextStatus,
+      text: `Your request to join ${group.title} was ${nextStatus}.`,
+      link: `/groups/${group._id}`,
+    });
 
     const memberCount = await Membership.countDocuments({
       groupId: group._id,

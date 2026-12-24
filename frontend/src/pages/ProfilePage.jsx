@@ -5,13 +5,15 @@ import Avatar from '../components/Avatar';
 import { apiFetch } from '../lib/api';
 
 const COLOR_SWATCHES = ['#0F766E', '#B45309', '#9A3412', '#4D7C0F', '#1D4ED8', '#BE123C'];
-const TABS = ['My Groups', 'My Articles'];
+const TABS = ['My Groups', 'My Articles', 'Saved'];
 
 export default function ProfilePage() {
   const { user, setUser } = useAuth();
   const [form, setForm] = useState(null);
   const [groups, setGroups] = useState([]);
   const [articles, setArticles] = useState([]);
+  const [savedGroupItems, setSavedGroupItems] = useState([]);
+  const [savedArticleItems, setSavedArticleItems] = useState([]);
   const [activeTab, setActiveTab] = useState(TABS[0]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -37,6 +39,8 @@ export default function ProfilePage() {
         });
         setGroups(data.groups || []);
         setArticles(data.articles || []);
+        setSavedGroupItems(data.savedGroupItems || []);
+        setSavedArticleItems(data.savedArticleItems || []);
       })
       .catch((err) => setError(err.message))
       .finally(() => {
@@ -165,7 +169,7 @@ export default function ProfilePage() {
               </Link>
             )) : <p className="py-3 text-sm text-muted">No accepted group memberships yet.</p>}
           </div>
-        ) : (
+        ) : activeTab === 'My Articles' ? (
           <div className="space-y-3 py-4">
             {articles.length ? articles.map((article) => (
               <article key={article._id} className="rounded-xl border border-line bg-surface p-4">
@@ -174,6 +178,27 @@ export default function ProfilePage() {
                 <p className="mt-2 line-clamp-3 text-sm text-muted">{article.content}</p>
               </article>
             )) : <p className="py-3 text-sm text-muted">No articles published yet.</p>}
+          </div>
+        ) : (
+          <div className="grid gap-5 py-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <h2 className="text-sm font-semibold text-ink">Saved groups</h2>
+              {savedGroupItems.length ? savedGroupItems.map((group) => (
+                <Link key={group._id} to={`/groups/${group._id}`} className="block rounded-xl border border-line bg-surface p-3 hover:border-accent">
+                  <span className="text-sm font-medium text-ink">{group.title}</span>
+                  <span className="mt-1 block text-xs text-muted">#{group.vibeTag} · {group.stage}</span>
+                </Link>
+              )) : <p className="text-sm text-muted">No saved groups yet.</p>}
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-sm font-semibold text-ink">Saved articles</h2>
+              {savedArticleItems.length ? savedArticleItems.map((article) => (
+                <Link key={article._id} to={`/articles#article-${article._id}`} className="block rounded-xl border border-line bg-surface p-3 hover:border-accent">
+                  <span className="text-sm font-medium text-ink">{article.title}</span>
+                  <span className="mt-1 block text-xs text-muted">#{article.tag}</span>
+                </Link>
+              )) : <p className="text-sm text-muted">No saved articles yet.</p>}
+            </div>
           </div>
         )}
       </section>

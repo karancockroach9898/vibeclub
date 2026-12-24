@@ -55,6 +55,10 @@ export default function GroupRoomPage() {
   const [chatText, setChatText] = useState('');
   const [chatError, setChatError] = useState('');
   const [socketReady, setSocketReady] = useState(false);
+  const [typingUsers, setTypingUsers] = useState([]);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [shareError, setShareError] = useState('');
 
   const [callActive, setCallActive] = useState(false);
   const [callCount, setCallCount] = useState(0);
@@ -72,6 +76,9 @@ export default function GroupRoomPage() {
 
   const socketRef = useRef(null);
   const chatEndRef = useRef(null);
+  const typingTimerRef = useRef(null);
+  const lastTypingAtRef = useRef(0);
+  const remoteTypingTimersRef = useRef(new Map());
   const localStreamRef = useRef(null);
   const peersRef = useRef(new Map());
   const pendingIceRef = useRef(new Map());
@@ -280,6 +287,28 @@ export default function GroupRoomPage() {
       }
     };
 
+    const onChatTyping = (payload) => {
+      if (String(payload?.groupId) !== String(id) || String(payload.userId) === String(user?._id)) return;
+      setTypingUsers((current) => current.some((item) => item.userId === String(payload.userId))
+        ? current.map((item) => item.userId === String(payload.userId) ? { ...item, name: payload.name } : item)
+        : [...current, { userId: String(payload.userId), name: payload.name }]);
+      const previousTimer = remoteTypingTimersRef.current.get(String(payload.userId));
+      if (previousTimer) clearTimeout(previousTimer);
+      remoteTypingTimersRef.current.set(String(payload.userId), setTimeout(() => {
+        setTypingUsers((current) => current.filter((item) => item.userId !== String(payload.userId)));
+        remoteTypingTimersRef.current.delete(String(payload.userId));
+      }, 3000));
+    };
+
+    const onChatStopTyping = (payload) => {
+      if (String(payload?.groupId) !== String(id)) return;
+      const userId = String(payload.userId);
+      const timer = remoteTypingTimersRef.current.get(userId);
+      if (timer) clearTimeout(timer);
+      remoteTypingTimersRef.current.delete(userId);
+      setTypingUsers((current) => current.filter((item) => item.userId !== userId));
+    };
+
     const onCallPresence = (payload) => {
       if (String(payload.groupId) === String(id)) {
         setCallCount(payload.count || 0);
@@ -355,6 +384,8 @@ export default function GroupRoomPage() {
     socket.on('connect_error', onConnectError);
     socket.on('group:updated', onGroupUpdated);
     socket.on('chat:message', onChatMessage);
+    socket.on('chat:typing', onChatTyping);
+    socket.on('chat:stop-typing', onChatStopTyping);
     socket.on('call:presence', onCallPresence);
     socket.on('call:peer-joined', onPeerJoined);
     socket.on('call:peer-left', onPeerLeft);
@@ -365,6 +396,8 @@ export default function GroupRoomPage() {
 
     return () => {
       cleanupCall(true);
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+      socket.emit('chat:stop-typing', { groupId: id });
       if (joinedRoomRef.current) {
         socket.emit('room:leave', { groupId: id });
         joinedRoomRef.current = false;
@@ -373,6 +406,10 @@ export default function GroupRoomPage() {
       socket.off('connect_error', onConnectError);
       socket.off('group:updated', onGroupUpdated);
       socket.off('chat:message', onChatMessage);
+      socket.off('chat:typing', onChatTyping);
+      socket.off('chat:stop-typing', onChatStopTyping);
+      for (const timer of remoteTypingTimersRef.current.values()) clearTimeout(timer);
+      remoteTypingTimersRef.current.clear();
       socket.off('call:presence', onCallPresence);
       socket.off('call:peer-joined', onPeerJoined);
       socket.off('call:peer-left', onPeerLeft);
@@ -382,7 +419,7 @@ export default function GroupRoomPage() {
       socket.off('webrtc:ice', onIce);
       setSocketReady(false);
     };
-  }, [id, socket, cleanupCall, createPeerConnection, flushPendingIce, teardownPeer, upsertRemotePeer]);
+  }, [id, socket, user?._id, cleanupCall, createPeerConnection, flushPendingIce, teardownPeer, upsertRemotePeer]);
 
   useEffect(() => {
     if (!user || group?.myStatus !== 'accepted') {
@@ -432,6 +469,8 @@ export default function GroupRoomPage() {
     e.preventDefault();
     const text = chatText.trim();
     if (!text || !socketRef.current) return;
+    socketRef.current.emit('chat:stop-typing', { groupId: id });
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
     setChatError('');
     socketRef.current.emit('chat:send', { groupId: id, text }, (ack) => {
       if (ack?.ok) {
@@ -440,6 +479,37 @@ export default function GroupRoomPage() {
         setChatError(ack?.error || 'Could not send message.');
       }
     });
+  }
+
+  function handleChatTyping(value) {
+    setChatText(value);
+    if (!socketRef.current || !socketReady) return;
+    if (!value.trim()) {
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+      socketRef.current.emit('chat:stop-typing', { groupId: id });
+      return;
+    }
+    const now = Date.now();
+    if (now - lastTypingAtRef.current > 900) {
+      socketRef.current.emit('chat:typing', { groupId: id });
+      lastTypingAtRef.current = now;
+    }
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = setTimeout(() => {
+      socketRef.current?.emit('chat:stop-typing', { groupId: id });
+    }, 1400);
+  }
+
+  async function copyGroupLink() {
+    setShareError('');
+    const link = `${window.location.origin}/groups/${id}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setShareError('Could not copy the link. Copy it from your browser address bar.');
+    }
   }
 
   async function handleToggleCall() {
@@ -630,6 +700,31 @@ export default function GroupRoomPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setInviteOpen((value) => !value)}
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Invite / Share
+              </button>
+              {inviteOpen && (
+                <div className="absolute right-0 top-9 z-20 w-56 rounded-xl border border-line bg-surface p-2 shadow-lg">
+                  <button onClick={copyGroupLink} className="w-full rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-canvas">
+                    {copied ? 'Copied!' : 'Copy Group Link'}
+                  </button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(`Join ${group.title} on VibeClub: ${window.location.origin}/groups/${id}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block rounded-lg px-3 py-2 text-sm text-ink hover:bg-canvas"
+                  >
+                    Share on WhatsApp
+                  </a>
+                  {shareError && <p className="px-3 py-1 text-xs text-red-600">{shareError}</p>}
+                </div>
+              )}
+            </div>
             {isAccepted && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -783,6 +878,13 @@ export default function GroupRoomPage() {
                   <div ref={chatEndRef} />
                 </div>
 
+                {typingUsers.length > 0 && (
+                  <div className="px-4 pb-1 text-xs text-muted">
+                    {typingUsers.length === 1
+                      ? `${typingUsers[0].name} is typing...`
+                      : `${typingUsers.length} people typing...`}
+                  </div>
+                )}
                 {chatError && (
                   <div className="border-t border-red-100 bg-red-50 px-4 py-1.5 text-xs text-red-600">
                     {chatError}
@@ -797,7 +899,11 @@ export default function GroupRoomPage() {
                     type="text"
                     maxLength={2000}
                     value={chatText}
-                    onChange={(e) => setChatText(e.target.value)}
+                    onChange={(e) => handleChatTyping(e.target.value)}
+                    onBlur={() => {
+                      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+                      socketRef.current?.emit('chat:stop-typing', { groupId: id });
+                    }}
                     placeholder="Write a message..."
                     className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                   />

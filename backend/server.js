@@ -15,6 +15,7 @@ const aiRoutes = require('./routes/ai');
 const reportRoutes = require('./routes/reports');
 const adminRoutes = require('./routes/admin');
 const userRoutes = require('./routes/users');
+const notificationRoutes = require('./routes/notifications');
 
 const PORT = Number(process.env.PORT || 5000);
 const MONGO_URI = process.env.MONGO_URI;
@@ -60,6 +61,7 @@ app.use('/api/ai', aiLimiter, aiRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Endpoint not found.' });

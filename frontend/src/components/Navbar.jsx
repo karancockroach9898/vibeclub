@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { MobileInstallBanner, useInstallPrompt } from './InstallPrompt';
 import Avatar from './Avatar';
+import NotificationBell from './NotificationBell';
 
 function BrandMark({ size = 24 }) {
   return (
@@ -134,11 +135,12 @@ export default function Navbar() {
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[220px] flex-col border-r border-line bg-surface md:flex">
-        <div className="flex h-14 items-center px-4">
+        <div className="flex h-14 items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-2.5 text-[15px] font-bold tracking-tight text-ink">
             <BrandMark size={26} />
             <span>VibeClub</span>
           </Link>
+          <NotificationBell align="left" />
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-2">
@@ -220,6 +222,7 @@ export default function Navbar() {
             <span>VibeClub</span>
           </Link>
           <div className="flex items-center gap-1.5">
+            <NotificationBell align="right" />
             {canInstall && (
               <button
                 onClick={promptInstall}

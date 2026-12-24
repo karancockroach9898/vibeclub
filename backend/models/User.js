@@ -61,6 +61,14 @@ const userSchema = new mongoose.Schema(
       default: '#0F766E',
       maxlength: 7,
     },
+    savedGroups: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Group' }],
+      default: [],
+    },
+    savedArticles: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Article' }],
+      default: [],
+    },
     role: {
       type: String,
       enum: ['user', 'admin'],
