@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Bookmark, Flag, MessageCircle, Plus, Search, Send, Share2, ThumbsUp, Trash2 } from 'lucide-react';
+import { ArrowRight, Bookmark, Flag, MessageCircle, PenLine, Search, Send, Share2, ThumbsUp, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import Avatar from '../components/Avatar';
-import { getVibeStyle } from '../utils/vibeTheme';
 import Skeleton from '../components/Skeleton';
 
 function relativeTime(value) {
@@ -33,11 +32,6 @@ export default function ArticlesPage() {
   const [expandedComments, setExpandedComments] = useState(() => new Set());
   const [commentDrafts, setCommentDrafts] = useState({});
   const [commentSaving, setCommentSaving] = useState('');
-
-  const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState({ title: '', tag: '', content: '' });
-  const [createError, setCreateError] = useState('');
-  const [creating, setCreating] = useState(false);
 
   const [joinTarget, setJoinTarget] = useState(null);
   const [reportTarget, setReportTarget] = useState(null);
@@ -80,25 +74,6 @@ export default function ArticlesPage() {
       socket.off('groups:changed', onChanged);
     };
   }, [socket]);
-
-  async function handleCreate(e) {
-    e.preventDefault();
-    setCreateError('');
-    setCreating(true);
-    try {
-      const data = await apiFetch('/api/articles', {
-        method: 'POST',
-        body: form,
-      });
-      setArticles((prev) => [data.article, ...prev]);
-      setForm({ title: '', tag: '', content: '' });
-      setShowCreate(false);
-    } catch (err) {
-      setCreateError(err.message);
-    } finally {
-      setCreating(false);
-    }
-  }
 
   async function handleDelete(articleId) {
     try {
@@ -203,16 +178,13 @@ export default function ArticlesPage() {
     <div className="mx-auto max-w-[600px] px-3 py-5 sm:px-5 sm:py-8">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-ink">Moments</h1>
-          <p className="mt-1 text-xs text-muted">Little updates from people building things.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Field notes</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">Ideas in progress.</h1>
+          <p className="mt-1 text-xs text-muted">Notes and lessons from people building things.</p>
         </div>
-        <button
-          onClick={() => (user ? setShowCreate(true) : navigate('/auth'))}
-          aria-label="Write a Moment"
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover"
-        >
-          <Plus size={17} /> <span className="hidden sm:inline">Write</span>
-        </button>
+        <Link to={user ? '/articles/new' : '/auth'} aria-label="Write an article" className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover">
+          <PenLine size={17} strokeWidth={1.75} /><span className="hidden sm:inline">Write</span>
+        </Link>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -259,7 +231,6 @@ export default function ArticlesPage() {
               <article
                 key={article._id}
                 id={`article-${article._id}`}
-                style={getVibeStyle(article.tag)}
                 className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5"
               >
                 <div className="flex items-start justify-between gap-3">
@@ -422,67 +393,6 @@ export default function ArticlesPage() {
               </article>
             );
           })}
-        </div>
-      )}
-
-      {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-xl border border-line bg-surface p-5 shadow-lg">
-            <h2 className="text-lg font-semibold text-ink">Publish Article</h2>
-            <form onSubmit={handleCreate} className="mt-4 space-y-3">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-ink">Title</label>
-                <input
-                  type="text"
-                  required
-                  maxLength={160}
-                  value={form.title}
-                  onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                  className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-ink">Tag</label>
-                <input
-                  type="text"
-                  required
-                  maxLength={40}
-                  placeholder="MVP, Growth, Fundraising"
-                  value={form.tag}
-                  onChange={(e) => setForm((p) => ({ ...p, tag: e.target.value }))}
-                  className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-ink">Content</label>
-                <textarea
-                  rows={6}
-                  required
-                  maxLength={10000}
-                  value={form.content}
-                  onChange={(e) => setForm((p) => ({ ...p, content: e.target.value }))}
-                  className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
-                />
-              </div>
-              {createError && <p className="text-xs text-red-600">{createError}</p>}
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCreate(false)}
-                  className="rounded-lg border border-line bg-canvas px-3 py-1.5 text-sm text-muted"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={creating}
-                  className="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
-                >
-                  {creating ? 'Publishing...' : 'Publish'}
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
 

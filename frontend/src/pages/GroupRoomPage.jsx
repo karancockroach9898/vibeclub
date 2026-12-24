@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Copy, Flag, MessageCircle, Mic, MicOff, PhoneOff, Radio, Send, Share2, Users, Video, VideoOff, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Flag, MessageCircle, Mic, MicOff, MonitorUp, PhoneOff, Radio, Send, Share2, Users, Video, VideoOff, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import Avatar from '../components/Avatar';
 import Skeleton from '../components/Skeleton';
-import { getVibeColor, getVibeStyle } from '../utils/vibeTheme';
 
 const RTC_CONFIG = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
 };
+
+function getVideoSender(peerConnection) {
+  return peerConnection.getSenders().find((sender) => sender.track?.kind === 'video')
+    || peerConnection.getTransceivers().find((transceiver) => transceiver.receiver.track?.kind === 'video')?.sender;
+}
 
 function VideoTile({ stream, name, vibeTag, muted = false, audioEnabled = true, videoEnabled = true }) {
   const videoRef = useRef(null);
@@ -27,7 +31,7 @@ function VideoTile({ stream, name, vibeTag, muted = false, audioEnabled = true, 
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] px-4 py-5 text-center">
       <div className={`relative h-32 w-32 rounded-full p-[3px] ${audioEnabled ? 'social-ring pulse-dot' : 'bg-white/15'}`}>
-        <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#29223F] text-3xl font-bold text-white">
+        <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#24242A] text-3xl font-bold text-white">
           {!showVideo && <span>{initials}</span>}
           <video ref={videoRef} autoPlay playsInline muted={muted} className={`absolute inset-0 h-full w-full rounded-full object-cover ${showVideo ? '' : 'hidden'}`} />
         </div>
@@ -63,6 +67,7 @@ export default function GroupRoomPage() {
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
   const [hasVideoTrack, setHasVideoTrack] = useState(true);
+  const [screenSharing, setScreenSharing] = useState(false);
   const [localStream, setLocalStream] = useState(null);
   const [remotePeers, setRemotePeers] = useState([]);
   const [mediaError, setMediaError] = useState('');
@@ -78,6 +83,7 @@ export default function GroupRoomPage() {
   const lastTypingAtRef = useRef(0);
   const remoteTypingTimersRef = useRef(new Map());
   const localStreamRef = useRef(null);
+  const screenStreamRef = useRef(null);
   const peersRef = useRef(new Map());
   const pendingIceRef = useRef(new Map());
   const callActiveRef = useRef(false);
@@ -110,11 +116,18 @@ export default function GroupRoomPage() {
         }
         localStreamRef.current = null;
       }
+      if (screenStreamRef.current) {
+        for (const track of screenStreamRef.current.getTracks()) {
+          track.stop();
+        }
+        screenStreamRef.current = null;
+      }
       setLocalStream(null);
       setRemotePeers([]);
       setMicOn(true);
       setCamOn(true);
       setHasVideoTrack(true);
+      setScreenSharing(false);
       callActiveRef.current = false;
       setCallActive(false);
       if (emitLeave && socketRef.current) {
@@ -174,9 +187,12 @@ export default function GroupRoomPage() {
       });
 
       if (localStreamRef.current) {
+        const sharedVideoTrack = screenStreamRef.current?.getVideoTracks()[0];
         for (const track of localStreamRef.current.getTracks()) {
+          if (track.kind === 'video' && sharedVideoTrack) continue;
           pc.addTrack(track, localStreamRef.current);
         }
+        if (sharedVideoTrack) pc.addTrack(sharedVideoTrack, screenStreamRef.current);
       }
 
       pc.ontrack = (event) => {
@@ -586,7 +602,7 @@ export default function GroupRoomPage() {
     socketRef.current?.emit('call:media-state', {
       groupId: id,
       audioEnabled: next,
-      videoEnabled: camOn,
+      videoEnabled: screenSharing || camOn,
     });
   }
 
@@ -601,8 +617,84 @@ export default function GroupRoomPage() {
     socketRef.current?.emit('call:media-state', {
       groupId: id,
       audioEnabled: micOn,
-      videoEnabled: next,
+      videoEnabled: screenSharing || next,
     });
+  }
+
+  async function stopScreenShare() {
+    const stream = screenStreamRef.current;
+    if (!stream) return;
+    screenStreamRef.current = null;
+    const cameraTrack = localStreamRef.current?.getVideoTracks()[0] || null;
+    try {
+      for (const peerConnection of peersRef.current.values()) {
+        const sender = getVideoSender(peerConnection);
+        if (sender) await sender.replaceTrack(cameraTrack);
+      }
+    } catch (err) {
+      setMediaError(err.message || 'Could not restore the camera video track.');
+    } finally {
+      stream.getTracks().forEach((track) => track.stop());
+      setLocalStream(localStreamRef.current);
+      setScreenSharing(false);
+      socketRef.current?.emit('call:media-state', {
+        groupId: id,
+        audioEnabled: micOn,
+        videoEnabled: Boolean(cameraTrack && camOn),
+      });
+    }
+  }
+
+  async function handleToggleScreenShare() {
+    if (!callActive) return;
+    if (screenSharing) {
+      await stopScreenShare();
+      return;
+    }
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      setMediaError('Screen sharing is not available in this browser.');
+      return;
+    }
+    setMediaError('');
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      const track = stream.getVideoTracks()[0];
+      if (!track) {
+        stream.getTracks().forEach((mediaTrack) => mediaTrack.stop());
+        setMediaError('No screen was selected to share.');
+        return;
+      }
+      screenStreamRef.current = stream;
+      for (const [peerSocketId, peerConnection] of peersRef.current.entries()) {
+        const sender = getVideoSender(peerConnection);
+        if (sender) {
+          await sender.replaceTrack(track);
+        } else {
+          peerConnection.addTrack(track, stream);
+          const offer = await peerConnection.createOffer();
+          await peerConnection.setLocalDescription(offer);
+          socketRef.current?.emit('webrtc:offer', {
+            groupId: id,
+            to: peerSocketId,
+            sdp: offer,
+          });
+        }
+      }
+      setLocalStream(new MediaStream([
+        ...(localStreamRef.current?.getAudioTracks() || []),
+        track,
+      ]));
+      setScreenSharing(true);
+      track.onended = () => { void stopScreenShare(); };
+      socketRef.current?.emit('call:media-state', {
+        groupId: id,
+        audioEnabled: micOn,
+        videoEnabled: true,
+      });
+    } catch (err) {
+      await stopScreenShare();
+      setMediaError(err.name === 'NotAllowedError' ? 'Screen sharing was canceled.' : err.message || 'Could not start screen sharing.');
+    }
   }
 
   async function handleToggleOpen() {
@@ -639,7 +731,7 @@ export default function GroupRoomPage() {
         method: 'DELETE',
       });
       if (String(memberUserId) === String(user._id)) {
-        navigate('/');
+        navigate('/explore');
         return;
       }
       setGroup((prev) => ({
@@ -660,7 +752,7 @@ export default function GroupRoomPage() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
         <p className="text-sm text-red-600">{error || 'Group not found.'}</p>
-        <Link to="/" className="mt-3 inline-block text-sm text-indigo-600 hover:underline">
+        <Link to="/explore" className="mt-3 inline-block text-sm text-accent hover:underline">
           Back to Explore
         </Link>
       </div>
@@ -669,13 +761,13 @@ export default function GroupRoomPage() {
 
   const isAccepted = group.myStatus === 'accepted';
   const full = group.memberCount >= group.maxMembers;
-  const roomAvatar = { name: group.title, avatarColor: getVibeColor(group.vibeTag) };
+  const roomAvatar = { name: group.title, avatarColor: '#1E40AF' };
 
   return (
     <div className="mx-auto max-w-[1100px] px-3 py-4 sm:px-6 md:py-8">
-      <div style={getVibeStyle(group.vibeTag)} className="vibe-glow rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-6">
+      <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-6">
         <div className="flex flex-wrap items-start gap-3">
-          <Link to="/" aria-label="Back to Explore" className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink"><ArrowLeft size={20} /></Link>
+          <Link to="/explore" aria-label="Back to Explore" className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink"><ArrowLeft size={20} strokeWidth={1.75} /></Link>
           <Avatar user={roomAvatar} size="lg" showRing />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -887,18 +979,18 @@ export default function GroupRoomPage() {
             )}
 
             {activeTab === 'video' && (
-              <div className="relative overflow-hidden rounded-b-2xl bg-[#120F24] p-4 text-white sm:p-7">
+              <div className="relative overflow-hidden rounded-b-2xl bg-[#141417] p-4 text-white sm:p-7">
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-bold">The voice room</p>
                     <p className="mt-1 text-xs text-white/55">A little face time goes a long way.</p>
                   </div>
-                  <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/75"><span className="pulse-dot h-2 w-2 rounded-full bg-[#FF6B85]" />{callCount} in the room</span>
+                  <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/75"><span className="pulse-dot h-2 w-2 rounded-full bg-emerald-500" />{callCount} in the room</span>
                 </div>
                 {mediaError && <p className="mb-4 rounded-xl bg-red-500/15 px-3 py-2 text-xs text-red-200">{mediaError}</p>}
                 {callActive ? (
                   <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-                    <VideoTile stream={localStream} name={`${user.name} (You)`} vibeTag={user.vibeTag} muted audioEnabled={micOn} videoEnabled={camOn} />
+                    <VideoTile stream={localStream} name={`${user.name} (You)`} vibeTag={user.vibeTag} muted audioEnabled={micOn} videoEnabled={screenSharing || camOn} />
                     {remotePeers.map((peer) => <VideoTile key={peer.socketId} stream={peer.stream} name={peer.name} vibeTag={peer.vibeTag} audioEnabled={peer.audioEnabled} videoEnabled={peer.videoEnabled} />)}
                   </div>
                 ) : (
@@ -913,6 +1005,7 @@ export default function GroupRoomPage() {
                     <>
                       <button onClick={handleToggleMic} aria-label={micOn ? 'Mute microphone' : 'Unmute microphone'} className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${micOn ? 'bg-white/10 hover:bg-white/20' : 'bg-red-500 text-white'}`}>{micOn ? <Mic size={19} /> : <MicOff size={19} />}</button>
                       <button onClick={handleToggleCam} disabled={!hasVideoTrack} aria-label={camOn ? 'Turn camera off' : 'Turn camera on'} className={`inline-flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-40 ${camOn ? 'bg-white/10 hover:bg-white/20' : 'bg-red-500 text-white'}`}>{camOn ? <Video size={19} /> : <VideoOff size={19} />}</button>
+                      <button onClick={handleToggleScreenShare} aria-label={screenSharing ? 'Stop sharing screen' : 'Share screen'} aria-pressed={screenSharing} className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${screenSharing ? 'bg-white text-[#141417]' : 'bg-white/10 hover:bg-white/20'}`}><MonitorUp size={18} strokeWidth={1.75} /></button>
                     </>
                   )}
                   <button onClick={handleToggleCall} disabled={!socketReady && !callActive} className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold text-white disabled:opacity-50 ${callActive ? 'bg-rose-500 hover:bg-rose-600' : 'bg-accent hover:bg-accent-hover'}`}>

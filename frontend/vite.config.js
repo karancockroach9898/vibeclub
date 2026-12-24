@@ -11,8 +11,8 @@ export default defineConfig({
       manifest: {
         name: 'VibeClub',
         short_name: 'VibeClub',
-        theme_color: '#5B3FF6',
-        background_color: '#F6F5FC',
+        theme_color: '#F8F9FA',
+        background_color: '#F8F9FA',
         display: 'standalone',
         start_url: '/',
         icons: [

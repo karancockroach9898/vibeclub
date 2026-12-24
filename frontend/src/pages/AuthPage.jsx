@@ -39,7 +39,7 @@ export default function AuthPage() {
           bio: form.bio,
         });
       }
-      navigate('/');
+      navigate('/explore');
     } catch (err) {
       setError(err.message);
     } finally {

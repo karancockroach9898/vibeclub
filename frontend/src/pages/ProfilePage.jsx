@@ -4,7 +4,6 @@ import { Bookmark, BookOpen, Grid3X3, LogOut, MapPin, Pencil, Share2, ShieldChec
 import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import { apiFetch } from '../lib/api';
-import { getVibeStyle } from '../utils/vibeTheme';
 import Skeleton from '../components/Skeleton';
 import { useToast } from '../components/Toast';
 
@@ -109,7 +108,7 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
-      <header style={getVibeStyle(user.vibeTag)} className="rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-8">
+      <header className="rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-8">
         <div className="flex items-center gap-5 sm:gap-9">
           <Avatar user={{ ...user, ...form }} size="xl" showOnline showRing />
           <div className="grid min-w-0 flex-1 grid-cols-3 text-center">

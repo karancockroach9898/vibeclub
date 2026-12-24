@@ -5,6 +5,9 @@ import { InstallPromptProvider } from './components/InstallPrompt';
 import Navbar from './components/Navbar';
 import AuthPage from './pages/AuthPage';
 import ExplorePage from './pages/ExplorePage';
+import LandingPage from './pages/LandingPage';
+import GroupCreatePage from './pages/GroupCreatePage';
+import ArticleCreatePage from './pages/ArticleCreatePage';
 import GroupRoomPage from './pages/GroupRoomPage';
 import ArticlesPage from './pages/ArticlesPage';
 import AiPage from './pages/AiPage';
@@ -15,7 +18,7 @@ import Skeleton from './components/Skeleton';
 import { ToastProvider } from './components/Toast';
 
 function AppRoutes() {
-  const { loading } = useAuth();
+  const { loading, user } = useAuth();
   if (loading) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-canvas text-sm text-muted">
@@ -32,10 +35,13 @@ function AppRoutes() {
       <CommandPalette />
       <main className="mobile-nav-space min-h-[100dvh] md:pb-6 md:pl-[240px]">
         <Routes>
-          <Route path="/" element={<ExplorePage />} />
+          <Route path="/" element={user ? <Navigate to="/explore" replace /> : <LandingPage />} />
+          <Route path="/explore" element={<ExplorePage />} />
           <Route path="/auth" element={<AuthPage />} />
+          <Route path="/groups/new" element={<GroupCreatePage />} />
           <Route path="/groups/:id" element={<GroupRoomPage />} />
           <Route path="/articles" element={<ArticlesPage />} />
+          <Route path="/articles/new" element={<ArticleCreatePage />} />
           <Route path="/ai" element={<AiPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/profile" element={<ProfilePage />} />

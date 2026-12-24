@@ -71,12 +71,13 @@ export default function CommandPalette() {
 
   const items = useMemo(() => {
     const commands = [
-      { kind: 'route', label: 'Explore', detail: 'Find builder crews', path: '/' },
+      { kind: 'route', label: 'Explore', detail: 'Find builder crews', path: '/explore' },
       { kind: 'route', label: 'Articles', detail: 'Read build notes', path: '/articles' },
       { kind: 'route', label: 'AI Co-Pilot', detail: 'Match or plan', path: '/ai' },
       ...(user ? [{ kind: 'route', label: 'Profile', detail: 'Your builder card', path: '/profile' }] : []),
       ...(user?.role === 'admin' ? [{ kind: 'route', label: 'Admin', detail: 'Community controls', path: '/admin' }] : []),
-      { kind: 'create', label: 'Create Group', detail: 'Start a new room', path: '/' },
+      { kind: 'create', label: 'Create Group', detail: 'Start a new room', path: '/groups/new' },
+      { kind: 'create', label: 'Write an Article', detail: 'Publish a build note', path: '/articles/new' },
       ...groups.map((group) => ({
         kind: 'route',
         label: group.title,
@@ -103,8 +104,7 @@ export default function CommandPalette() {
         navigate('/auth');
         return;
       }
-      navigate('/');
-      window.setTimeout(() => window.dispatchEvent(new Event('vibeclub:create-group')), 50);
+      navigate(item.path);
       return;
     }
     navigate(item.path);

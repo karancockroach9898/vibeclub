@@ -25,8 +25,7 @@ function openCreateGroup(user, navigate) {
     navigate('/auth');
     return;
   }
-  navigate('/');
-  window.setTimeout(() => window.dispatchEvent(new Event('vibeclub:create-group')), 50);
+  navigate('/groups/new');
 }
 
 function ThemeButton({ isDark, toggleTheme, className = '' }) {
@@ -46,7 +45,7 @@ function ThemeButton({ isDark, toggleTheme, className = '' }) {
 }
 
 const desktopNav = [
-  { to: '/', label: 'Explore', icon: Compass, end: true },
+  { to: '/explore', label: 'Explore', icon: Compass },
   { to: '/articles', label: 'Articles', icon: BookOpen },
   { to: '/ai', label: 'AI Co-Pilot', icon: Sparkles },
 ];
@@ -158,7 +157,7 @@ export default function Navbar() {
 
       <nav aria-label="Main navigation" className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur-xl md:hidden">
         <div className="mx-auto flex h-[60px] max-w-lg items-center justify-around px-2">
-          <NavLink to="/" end className={({ isActive }) => `flex h-full flex-1 items-center justify-center ${isActive ? 'text-accent' : 'text-muted'}`} aria-label="Home">
+          <NavLink to="/explore" className={({ isActive }) => `flex h-full flex-1 items-center justify-center ${isActive ? 'text-accent' : 'text-muted'}`} aria-label="Explore">
             <Home size={23} strokeWidth={1.8} />
           </NavLink>
           <button onClick={openCommandPalette} aria-label="Search" className="flex h-full flex-1 items-center justify-center text-muted hover:text-accent">
