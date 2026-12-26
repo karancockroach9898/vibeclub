@@ -62,6 +62,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/briefs', require('./routes/briefs'));
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Endpoint not found.' });

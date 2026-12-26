@@ -1,3 +1,5 @@
+import { roomArtUrl } from '../lib/roomAppearance';
+
 const PALETTES = [
   { base: '#E8E7F2', accent: '#5146E5', soft: '#B9B7D9', highlight: '#D5A77A', ink: '#29264B' },
   { base: '#E4EEE9', accent: '#34796C', soft: '#A8C9BB', highlight: '#D6B87D', ink: '#1F403B' },
@@ -11,8 +13,11 @@ function getArtworkIndex(group) {
 }
 
 export default function GroupArtwork({ group, className = '' }) {
-  const index = getArtworkIndex(group);
+  const themeIndex = { violet: 0, forest: 1, sunset: 2, ocean: 3 };
+  const index = themeIndex[group?.roomTheme] ?? getArtworkIndex(group);
   const palette = PALETTES[index];
+  const cover = roomArtUrl(group, 'cover');
+  if (cover) return <div aria-hidden="true" className={`group-artwork relative overflow-hidden ${className}`}><img src={cover} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /></div>;
 
   return (
     <div

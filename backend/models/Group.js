@@ -50,6 +50,11 @@ const groupSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
+    roomTheme: { type: String, enum: ['violet', 'ocean', 'sunset', 'forest'], default: 'violet' },
+    roomCover: { type: String, default: '', select: false },
+    roomLogo: { type: String, default: '', select: false },
+    roomCoverVersion: { type: String, default: '' },
+    roomLogoVersion: { type: String, default: '' },
   },
   {
     timestamps: true,

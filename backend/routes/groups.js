@@ -214,6 +214,45 @@ router.post('/', requireAuth, async (req, res, next) => {
   }
 });
 
+router.get('/:id/art/:kind', async (req, res, next) => {
+  try {
+    const { id, kind } = req.params;
+    if (!isValidId(id) || !['cover', 'logo'].includes(kind)) return res.sendStatus(404);
+    const field = kind === 'cover' ? 'roomCover' : 'roomLogo';
+    const version = kind === 'cover' ? 'roomCoverVersion' : 'roomLogoVersion';
+    const group = await Group.findById(id).select('+' + field + ' ' + version).lean();
+    if (!group?.[field] || req.query.v !== group[version]) return res.sendStatus(404);
+    const match = group[field].match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) return res.sendStatus(404);
+    res.type('image/' + match[1]);
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.send(Buffer.from(match[2], 'base64'));
+  } catch (err) { return next(err); }
+});
+
+router.patch('/:id/appearance', requireAuth, async (req, res, next) => {
+  try {
+    if (!isValidId(req.params.id)) return res.sendStatus(404);
+    const group = await Group.findById(req.params.id);
+    if (!group) return res.sendStatus(404);
+    if (String(group.creatorId) !== String(req.user._id)) return res.sendStatus(403);
+    const { roomTheme, roomCover, roomLogo } = req.body;
+    if (roomTheme !== undefined) {
+      if (!['violet', 'ocean', 'sunset', 'forest'].includes(roomTheme)) return res.status(400).json({ error: 'Invalid theme.' });
+      group.roomTheme = roomTheme;
+    }
+    for (const [field, value, version] of [['roomCover', roomCover, 'roomCoverVersion'], ['roomLogo', roomLogo, 'roomLogoVersion']]) {
+      if (value === undefined) continue;
+      if (typeof value !== 'string' || value.length > 400000 || (value && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value))) return res.status(400).json({ error: 'Invalid image.' });
+      group[field] = value;
+      group[version] = value ? String(Date.now()) : '';
+    }
+    await group.save();
+    emitGroupUpdate(req, { groupId: group._id, creatorId: group.creatorId });
+    return res.json({ roomTheme: group.roomTheme, roomCoverVersion: group.roomCoverVersion, roomLogoVersion: group.roomLogoVersion });
+  } catch (err) { return next(err); }
+});
+
 router.get('/:id', optionalAuth, async (req, res, next) => {
   try {
     if (!isValidId(req.params.id)) {

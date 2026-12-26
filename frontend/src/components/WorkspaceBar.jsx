@@ -14,7 +14,7 @@ function pageName(path) {
   if (path === '/articles/new') return 'Write an article';
   if (path === '/articles') return 'Articles';
   if (path.startsWith('/articles/')) return 'Article';
-  return ({ '/profile': 'Profile', '/ai': 'AI Co-Pilot', '/auth': 'Sign in', '/admin': 'Admin tools' })[path] || 'Workspace';
+  return ({ '/profile': 'Profile', '/ai': 'AI Co-Pilot', '/briefs': 'Builder Brief', '/auth': 'Sign in', '/admin': 'Admin tools' })[path] || 'Workspace';
 }
 
 export default function WorkspaceBar() {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -48,6 +48,11 @@ export default function AiPage() {
   const [openGroups, setOpenGroups] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [usage, setUsage] = useState(null);
+  useEffect(() => {
+    if (!user) return;
+    apiFetch('/api/ai/usage').then(setUsage).catch(() => {});
+  }, [user?._id, loading]);
   const starterPrompts = [
     { label: 'Find me a SaaS co-founder', mode: 'match', action: 'plan', query: 'Find me a SaaS co-founder' },
     { label: 'Critique my landing page pitch', mode: 'startup', action: 'idea', query: 'Critique my landing page pitch: ' },
@@ -106,6 +111,11 @@ export default function AiPage() {
       </div>
 
       <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-6">
+        {usage && <div className="mb-5 rounded-xl border border-line bg-canvas p-3">
+          <div className="flex justify-between text-xs font-semibold text-muted"><span>Daily AI allowance</span><span>{Math.max(0, usage.limit - usage.used)} of {usage.limit} remaining</span></div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, usage.used / usage.limit * 100)}%` }} /></div>
+          <p className="mt-1 text-[10px] text-muted">Resets at UTC midnight</p>
+        </div>}
         <div className="flex flex-wrap gap-2">
           <button
             type="button"

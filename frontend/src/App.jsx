@@ -18,6 +18,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 import CommandPalette from './components/CommandPalette';
 import Skeleton from './components/Skeleton';
 import WorkspaceBar from './components/WorkspaceBar';
+import BuilderBrief from './components/BuilderBrief';
 import { ToastProvider } from './components/Toast';
 
 function PagePending() {
@@ -40,6 +41,7 @@ function AppRoutes() {
         <Suspense fallback={<PagePending />}><Routes>
           <Route path="/" element={user || loading ? <Navigate to="/explore" replace /> : <LandingPage />} />
           <Route path="/explore" element={<ExplorePage />} />
+          <Route path="/briefs" element={<div className="mx-auto max-w-6xl px-4 py-8"><BuilderBrief full /></div>} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/groups/new" element={<WaitForSession><GroupCreatePage /></WaitForSession>} />
           <Route path="/groups/mine" element={<WaitForSession><ExplorePage mineOnly /></WaitForSession>} />

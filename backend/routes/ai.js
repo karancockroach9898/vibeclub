@@ -3,10 +3,20 @@ const Group = require('../models/Group');
 const Membership = require('../models/Membership');
 const { requireAuth } = require('../middleware/auth');
 const { recommendGroups, startupHelper } = require('../utils/gemini');
+const AiUsage = require('../models/AiUsage');
 
 const router = express.Router();
+const DAILY_LIMIT = Math.max(1, Number(process.env.AI_DAILY_LIMIT) || 20);
+function usageKey(userId) { return String(userId) + ':' + new Date().toISOString().slice(0, 10); }
+router.get('/usage', requireAuth, async (req, res, next) => {
+  try {
+    const usage = await AiUsage.findById(usageKey(req.user._id)).lean();
+    return res.json({ limit: DAILY_LIMIT, used: usage?.count || 0 });
+  } catch (err) { return next(err); }
+});
 
 router.post('/', requireAuth, async (req, res) => {
+  let reservedKey;
   try {
     const mode = String(req.body.mode || '').trim();
     const query = String(req.body.query || '').trim();
@@ -18,6 +28,11 @@ router.post('/', requireAuth, async (req, res) => {
     if (!query || query.length > 1000) {
       return res.status(400).json({ error: 'Query is required (max 1000 chars).' });
     }
+    const key = usageKey(req.user._id);
+    await AiUsage.updateOne({ _id: key }, { $setOnInsert: { count: 0, expiresAt: new Date(Date.now() + 172800000) } }, { upsert: true });
+    const reservation = await AiUsage.findOneAndUpdate({ _id: key, count: { $lt: DAILY_LIMIT } }, { $inc: { count: 1 } }, { new: true });
+    if (!reservation) return res.status(429).json({ error: 'Daily AI allowance reached. Try again after UTC midnight.' });
+    reservedKey = key;
 
     if (mode === 'match') {
       const openGroups = await Group.find({ isOpen: true })
@@ -59,6 +74,7 @@ router.post('/', requireAuth, async (req, res) => {
     const reply = await startupHelper(query, action);
     return res.json({ mode, action, reply });
   } catch (err) {
+    if (reservedKey) await AiUsage.updateOne({ _id: reservedKey }, { $inc: { count: -1 } }).catch(() => {});
     const status = err.status || 500;
     return res.status(status).json({ error: err.message || 'AI request failed.' });
   }

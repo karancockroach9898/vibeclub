@@ -8,6 +8,7 @@ import {
   House,
   LogOut,
   Menu,
+  Newspaper,
   Moon,
   Plus,
   Search,
@@ -127,6 +128,7 @@ export default function Navbar() {
       <div className="space-y-1">
         <p className="sidebar-label">Discover</p>
         <NavItem to="/explore" end label="Explore" icon={Compass} onClick={closeDrawer} />
+        <NavItem to="/briefs" label="Builder Brief" icon={Newspaper} onClick={closeDrawer} />
       </div>
       {user && (
         <div className="mt-6 space-y-1">

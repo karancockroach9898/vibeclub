@@ -593,3 +593,35 @@
 }
 .profile-cover[data-photo]::after { display: none; }
 @media (min-width: 768px) { .workspace-bar { display: flex; } }
+
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 300px));
+  justify-content: center;
+  gap: 14px;
+}
+.video-portrait {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  min-height: 230px;
+  border: 1px solid rgba(255,255,255,.17);
+  border-radius: 22px;
+  background: linear-gradient(150deg, #33304c, #181823);
+}
+.video-portrait-feed { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+.video-placeholder { position: absolute; inset: 0; display: grid; place-items: center; }
+.video-placeholder span { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; background: #6453b5; color: white; font-size: 32px; font-weight: 700; }
+.video-caption { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 28px 15px 14px; background: linear-gradient(transparent, rgba(0,0,0,.78)); color: white; }
+.video-expand { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: rgba(0,0,0,.45); color: white; }
+.video-portrait:fullscreen { aspect-ratio: auto; border-radius: 0; }
+.video-portrait:fullscreen .video-portrait-feed { object-fit: contain; }
+.builder-brief { margin-bottom: 24px; padding: 20px; border: 1px solid var(--border-line); border-radius: 20px; background: var(--bg-surface); box-shadow: var(--shadow-card); }
+.brief-eyebrow, .brief-category { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: 11px; font-weight: 700; }
+.brief-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; margin-top: 14px; }
+.brief-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; text-align: left; border: 1px solid var(--border-line); border-radius: 14px; background: var(--bg-canvas); }
+.brief-card:hover { border-color: var(--accent); }
+.brief-card strong { color: var(--text-ink); font-size: 14px; line-height: 1.4; }
+.brief-source { color: var(--text-muted); font-size: 11px; }

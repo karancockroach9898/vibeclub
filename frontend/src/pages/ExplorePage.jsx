@@ -8,6 +8,7 @@ import GroupCard from '../components/GroupCard';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import DiscoveryHero from '../components/DiscoveryHero';
+import BuilderBrief from '../components/BuilderBrief';
 import { GroupCardSkeleton } from '../components/Skeleton';
 
 const STAGES = ['Idea', 'Building', 'Launched'];
@@ -147,6 +148,7 @@ export default function ExplorePage({ mineOnly = false }) {
   return (
     <div className="discovery-page mx-auto max-w-[1440px] px-4 py-6 sm:px-7 sm:py-8 xl:px-10">
       <DiscoveryHero mineOnly={mineOnly} />
+      {!mineOnly && <BuilderBrief />}
 
       {actionError && <p role="alert" className="mb-4 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-700 dark:text-red-300">{actionError}</p>}
 
