@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Compass, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowDownWideNarrow } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import GroupCard from '../components/GroupCard';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
-import Skeleton from '../components/Skeleton';
+import DiscoveryHero from '../components/DiscoveryHero';
+import { GroupCardSkeleton } from '../components/Skeleton';
 
 const STAGES = ['Idea', 'Building', 'Launched'];
 const VIBES = [
@@ -21,8 +23,11 @@ export default function ExplorePage({ mineOnly = false }) {
   const { user, setUser, socket, onlineUsers } = useAuth();
   const navigate = useNavigate();
   const searchRef = useRef(null);
+  const requestRef = useRef(0);
+  const loadedRef = useRef(false);
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
   const [query, setQuery] = useState('');
@@ -30,12 +35,17 @@ export default function ExplorePage({ mineOnly = false }) {
   const [stage, setStage] = useState('');
   const [activeOnly, setActiveOnly] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
+  const [sort, setSort] = useState('recent');
   const [joinTarget, setJoinTarget] = useState(null);
   const [reportTarget, setReportTarget] = useState(null);
 
   const fetchGroups = useCallback(async (silent = false) => {
     if (mineOnly && !user) return;
-    if (!silent) setLoading(true);
+    const requestId = ++requestRef.current;
+    if (!silent) {
+      if (loadedRef.current) setRefreshing(true);
+      else setLoading(true);
+    }
     setError('');
     try {
       const params = new URLSearchParams();
@@ -45,11 +55,16 @@ export default function ExplorePage({ mineOnly = false }) {
       if (mineOnly) params.set('mine', 'true');
       else params.set('openOnly', 'true');
       const data = await apiFetch(`/api/groups?${params.toString()}`);
+      if (requestId !== requestRef.current) return;
       setGroups(data.groups || []);
     } catch (err) {
-      setError(err.message || 'Could not load groups.');
+      if (requestId === requestRef.current) setError(err.message || 'Could not load groups.');
     } finally {
-      if (!silent) setLoading(false);
+      if (requestId === requestRef.current) {
+        loadedRef.current = true;
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [query, stage, vibeTag, mineOnly, user]);
 
@@ -83,7 +98,14 @@ export default function ExplorePage({ mineOnly = false }) {
     if (activeOnly && !hasActiveMember) return false;
     if (savedOnly && !savedIds.has(String(group._id))) return false;
     return true;
-  }), [groups, activeOnly, savedOnly, savedIds, onlineUsers]);
+  }).sort((a, b) => {
+    if (sort === 'members') return (Number(b.memberCount) || 0) - (Number(a.memberCount) || 0);
+    if (sort === 'spaces') {
+      const spaces = (group) => Math.max(0, (Number(group.maxMembers) || 8) - (Number(group.memberCount) || 0));
+      return spaces(b) - spaces(a);
+    }
+    return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+  }), [groups, activeOnly, savedOnly, savedIds, onlineUsers, sort]);
 
   async function toggleSaved(groupId) {
     if (!user) {
@@ -122,36 +144,12 @@ export default function ExplorePage({ mineOnly = false }) {
   if (mineOnly && !user) return <Navigate to="/auth" replace />;
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 py-7 sm:px-7 sm:py-10 xl:px-10">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-5">
-        <div className="max-w-2xl">
-          <div className="mb-3 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.17em] text-muted">
-            <Compass size={14} strokeWidth={1.75} /> The builder network
-          </div>
-          <h1 className="text-[34px] font-bold leading-tight tracking-[-0.045em] text-ink sm:text-[42px]">
-            {mineOnly ? 'Your rooms.' : 'Find your people.'}
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-muted sm:text-[15px]">
-            {mineOnly
-              ? 'The small, focused spaces where you share progress and build together.'
-              : 'Join a focused room, trade momentum, and turn an early idea into something real.'}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {user && (
-            <Link to="/groups/mine" className={`hidden rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors sm:inline-flex ${mineOnly ? 'border-accent/30 bg-accent-soft text-accent' : 'border-line bg-surface text-ink hover:bg-canvas'}`}>
-              My groups
-            </Link>
-          )}
-          <Link to="/groups/new" className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-accent-hover">
-            <Plus size={17} strokeWidth={1.8} /> Create a room
-          </Link>
-        </div>
-      </header>
+    <div className="discovery-page mx-auto max-w-[1440px] px-4 py-6 sm:px-7 sm:py-8 xl:px-10">
+      <DiscoveryHero mineOnly={mineOnly} />
 
       {actionError && <p role="alert" className="mb-4 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-700 dark:text-red-300">{actionError}</p>}
 
-      <section aria-label="Search and filter groups" className="mb-8 rounded-2xl border border-line bg-surface p-3 shadow-card sm:p-4">
+      <section id="room-discovery" aria-label="Search and filter groups" className="discovery-filters mb-8 rounded-2xl border border-line bg-surface p-3 shadow-card sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-line bg-canvas px-4 py-3 transition-colors focus-within:border-accent/60 focus-within:bg-surface">
             <Search size={18} className="shrink-0 text-muted" strokeWidth={1.75} />
@@ -197,17 +195,27 @@ export default function ExplorePage({ mineOnly = false }) {
         </div>
       )}
 
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="discovery-section-heading mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold tracking-tight text-ink">{mineOnly ? 'Your memberships' : activeOnly ? 'Rooms with someone online' : savedOnly ? 'Saved rooms' : 'Open to new members'}</h2>
           <p className="mt-1 text-xs text-muted">{mineOnly ? 'Pick up where your team left off.' : 'Small teams, real progress, room to contribute.'}</p>
         </div>
-        {!loading && !error && <span className="font-mono text-[11px] text-muted">{String(visibleGroups.length).padStart(2, '0')} listed</span>}
+        <div className="flex items-center gap-3">
+          <span role="status" className="font-mono text-[11px] text-muted">{refreshing ? 'Updating…' : !loading && !error ? `${String(visibleGroups.length).padStart(2, '0')} listed` : ''}</span>
+          <label className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-muted">
+            <ArrowDownWideNarrow size={15} aria-hidden="true" />
+            <select aria-label="Sort rooms" value={sort} onChange={(event) => setSort(event.target.value)} className="bg-transparent font-semibold text-ink">
+              <option value="recent">Newest</option>
+              <option value="members">Most members</option>
+              <option value="spaces">Most spaces</option>
+            </select>
+          </label>
+        </div>
       </div>
 
       {loading ? (
-        <div className="group-grid gap-4">
-          {[0, 1, 2, 3, 4, 5].map((item) => <Skeleton key={item} className="h-[390px] rounded-[22px]" />)}
+        <div className="group-grid gap-4" role="status" aria-label="Loading rooms">
+          {[0, 1, 2, 3, 4, 5].map((item) => <GroupCardSkeleton key={item} />)}
         </div>
       ) : visibleGroups.length ? (
         <div className="group-grid items-stretch gap-4">

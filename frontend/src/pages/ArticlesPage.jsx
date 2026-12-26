@@ -7,7 +7,7 @@ import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import Avatar from '../components/Avatar';
 import ConfirmDialog from '../components/ConfirmDialog';
-import Skeleton from '../components/Skeleton';
+import { ArticleSkeleton } from '../components/Skeleton';
 import { useToast } from '../components/Toast';
 
 function relativeTime(value) {
@@ -232,7 +232,9 @@ export default function ArticlesPage() {
       )}
 
       {loading ? (
-        <div className="mt-5 space-y-4"><Skeleton className="h-[420px] rounded-2xl" /><Skeleton className="h-64 rounded-2xl" /></div>
+        <div role="status" aria-label="Loading articles" className="mt-5 space-y-4">
+          {[0, 1, 2].map((item) => <ArticleSkeleton key={item} />)}
+        </div>
       ) : error && articles.length === 0 ? (
         <div className="mt-5 rounded-2xl border border-line bg-surface px-6 py-12 text-center shadow-card">
           <h2 className="text-lg font-bold text-ink">The articles couldn’t load</h2>
