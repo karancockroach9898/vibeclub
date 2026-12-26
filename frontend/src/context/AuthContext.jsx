@@ -1,12 +1,12 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { apiFetch, getToken, setToken } from '../lib/api';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import { apiFetch, clearDiscoveryCache, getToken, setToken } from '../lib/api';
 import { createRoomSocket } from '../lib/socket';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(getToken()));
   const [bannedMessage, setBannedMessage] = useState('');
   const [socket, setSocket] = useState(null);
   const [socketConnected, setSocketConnected] = useState(false);
@@ -74,12 +74,16 @@ export function AuthProvider({ children }) {
     s.on('disconnect', onDisconnect);
     s.on('presence:users', onPresenceUsers);
     s.on('connect_error', onConnectError);
+    s.on('groups:changed', clearDiscoveryCache);
+    s.on('articles:changed', clearDiscoveryCache);
 
     return () => {
       s.off('connect', onConnect);
       s.off('disconnect', onDisconnect);
       s.off('presence:users', onPresenceUsers);
       s.off('connect_error', onConnectError);
+      s.off('groups:changed', clearDiscoveryCache);
+      s.off('articles:changed', clearDiscoveryCache);
       s.disconnect();
       setOnlineUsers(new Set());
       setSocket(null);
@@ -111,7 +115,7 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
-  const value = {
+  const value = useMemo(() => ({
     user,
     setUser,
     loading,
@@ -124,7 +128,7 @@ export function AuthProvider({ children }) {
     socket,
     socketConnected,
     onlineUsers,
-  };
+  }), [user, loading, bannedMessage, login, signup, logout, loadMe, socket, socketConnected, onlineUsers]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

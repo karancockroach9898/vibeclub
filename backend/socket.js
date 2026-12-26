@@ -98,7 +98,7 @@ async function verifyMember(userId, groupId) {
   if (!mongoose.isValidObjectId(groupId)) {
     return { ok: false, error: 'Invalid group id.' };
   }
-  const user = await User.findById(userId).select('isBanned name vibeTag avatarColor').lean();
+  const user = await User.findById(userId).select('isBanned name vibeTag avatarColor avatarVersion profileSticker').lean();
   if (!user) return { ok: false, error: 'User not found.' };
   if (user.isBanned) return { ok: false, error: 'Account is banned.' };
 
@@ -239,6 +239,8 @@ function setupSocket(io) {
             name: check.user.name,
             vibeTag: check.user.vibeTag,
             avatarColor: check.user.avatarColor,
+            avatarVersion: check.user.avatarVersion,
+            profileSticker: check.user.profileSticker,
           },
         };
 

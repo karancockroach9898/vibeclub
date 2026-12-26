@@ -24,6 +24,7 @@ import { useTheme } from '../context/ThemeContext';
 import { MobileInstallBanner, useInstallPrompt } from './InstallPrompt';
 import Avatar from './Avatar';
 import NotificationBell from './NotificationBell';
+import { prefetchRoute } from '../lib/routePrefetch';
 
 function BrandMark() {
   return (
@@ -40,6 +41,8 @@ function NavItem({ to, label, icon: Icon, onClick, end = false }) {
       to={to}
       end={end}
       onClick={onClick}
+      onMouseEnter={() => prefetchRoute(to)}
+      onFocus={() => prefetchRoute(to)}
       className={({ isActive }) => `nav-entry flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition-colors ${isActive ? 'is-active bg-accent-soft font-semibold text-accent' : 'text-muted hover:bg-canvas hover:text-ink'}`}
     >
       <Icon size={18} strokeWidth={1.75} />
@@ -155,12 +158,6 @@ export default function Navbar() {
           <span className="text-[18px] font-bold tracking-[-0.045em]">VibeClub</span>
           <span className="ml-auto rounded-md border border-line px-1.5 py-0.5 font-mono text-[9px] text-subtle">BETA</span>
         </Link>
-
-        <button onClick={openCommandPalette} className="mb-6 flex items-center gap-2.5 rounded-xl border border-line bg-canvas/70 px-3 py-2.5 text-left text-xs text-muted transition-colors hover:border-accent/30 hover:text-ink">
-          <Search size={16} strokeWidth={1.75} />
-          <span className="flex-1">Search VibeClub</span>
-          <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[9px]">⌘ K</kbd>
-        </button>
 
         <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto">
           {navGroups}

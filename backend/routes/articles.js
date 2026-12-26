@@ -86,8 +86,8 @@ router.get('/', optionalAuth, async (req, res, next) => {
     const rows = await Article.find(filter)
       .sort({ createdAt: -1 })
       .limit(50)
-      .populate('authorId', 'name vibeTag skills avatarColor roleBadge')
-      .populate('comments.authorId', 'name avatarColor roleBadge')
+      .populate('authorId', 'name vibeTag skills avatarColor avatarVersion profileSticker roleBadge')
+      .populate('comments.authorId', 'name avatarColor avatarVersion profileSticker roleBadge')
       .lean();
 
     const articles = await attachAuthorGroups(rows, req.user);
@@ -121,8 +121,8 @@ router.post('/', requireAuth, async (req, res, next) => {
     });
 
     const row = await Article.findById(created._id)
-      .populate('authorId', 'name vibeTag skills avatarColor roleBadge')
-      .populate('comments.authorId', 'name avatarColor roleBadge')
+      .populate('authorId', 'name vibeTag skills avatarColor avatarVersion profileSticker roleBadge')
+      .populate('comments.authorId', 'name avatarColor avatarVersion profileSticker roleBadge')
       .lean();
 
     const [article] = await attachAuthorGroups([row], req.user);
@@ -143,8 +143,8 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid article id.' });
     }
     const row = await Article.findById(req.params.id)
-      .populate('authorId', 'name vibeTag skills bio avatarColor roleBadge')
-      .populate('comments.authorId', 'name avatarColor roleBadge')
+      .populate('authorId', 'name vibeTag skills bio avatarColor avatarVersion profileSticker roleBadge')
+      .populate('comments.authorId', 'name avatarColor avatarVersion profileSticker roleBadge')
       .lean();
     if (!row) {
       return res.status(404).json({ error: 'Article not found.' });
@@ -201,7 +201,7 @@ router.post('/:id/comments', requireAuth, async (req, res, next) => {
     }
     article.comments.push({ authorId: req.user._id, text });
     await article.save();
-    await article.populate('comments.authorId', 'name avatarColor roleBadge');
+    await article.populate('comments.authorId', 'name avatarColor avatarVersion profileSticker roleBadge');
     if (String(article.authorId) !== String(req.user._id)) {
       await createNotification(req.app.get('io'), {
         recipientId: article.authorId,

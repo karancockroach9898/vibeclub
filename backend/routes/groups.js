@@ -96,7 +96,7 @@ router.get('/', optionalAuth, async (req, res, next) => {
     const groups = await Group.find(filter)
       .sort({ createdAt: -1 })
       .limit(50)
-      .populate('creatorId', 'name vibeTag skills avatarColor roleBadge location currentlyBuilding')
+      .populate('creatorId', 'name vibeTag skills avatarColor avatarVersion profileSticker roleBadge location currentlyBuilding')
       .lean();
 
     const groupIds = groups.map((g) => g._id);
@@ -104,7 +104,7 @@ router.get('/', optionalAuth, async (req, res, next) => {
     const acceptedMemberships = groupIds.length
       ? await Membership.find({ groupId: { $in: groupIds }, status: 'accepted' })
           .sort({ createdAt: 1 })
-          .populate('userId', 'name avatarColor')
+          .populate('userId', 'name avatarColor avatarVersion profileSticker')
           .lean()
       : [];
     const previews = new Map();
@@ -117,6 +117,8 @@ router.get('/', optionalAuth, async (req, res, next) => {
           _id: membership.userId._id,
           name: membership.userId.name,
           avatarColor: membership.userId.avatarColor,
+          avatarVersion: membership.userId.avatarVersion,
+          profileSticker: membership.userId.profileSticker,
         });
         previews.set(key, groupPreviews);
       }
@@ -194,7 +196,7 @@ router.post('/', requireAuth, async (req, res, next) => {
     });
 
     const populated = await Group.findById(group._id)
-      .populate('creatorId', 'name vibeTag skills avatarColor roleBadge location currentlyBuilding')
+      .populate('creatorId', 'name vibeTag skills avatarColor avatarVersion profileSticker roleBadge location currentlyBuilding')
       .lean();
 
     emitGroupUpdate(req, { groupId: group._id, creatorId: req.user._id });
@@ -219,7 +221,7 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
     }
 
     const group = await Group.findById(req.params.id)
-      .populate('creatorId', 'name vibeTag skills bio avatarColor roleBadge location currentlyBuilding')
+      .populate('creatorId', 'name vibeTag skills bio avatarColor avatarVersion profileSticker roleBadge location currentlyBuilding')
       .lean();
     if (!group) {
       return res.status(404).json({ error: 'Group not found.' });
@@ -251,7 +253,7 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
           status: 'accepted',
         })
           .sort({ createdAt: 1 })
-          .populate('userId', 'name skills vibeTag bio avatarColor roleBadge location currentlyBuilding')
+          .populate('userId', 'name skills vibeTag bio avatarColor avatarVersion profileSticker roleBadge location currentlyBuilding')
           .lean();
 
         members = accepted
@@ -263,6 +265,8 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
             vibeTag: m.userId.vibeTag,
             bio: m.userId.bio,
             avatarColor: m.userId.avatarColor,
+            avatarVersion: m.userId.avatarVersion,
+            profileSticker: m.userId.profileSticker,
             roleBadge: m.userId.roleBadge,
             location: m.userId.location,
             currentlyBuilding: m.userId.currentlyBuilding,
@@ -464,7 +468,7 @@ router.get('/:id/requests', requireAuth, async (req, res, next) => {
 
     const requests = await Membership.find(filter)
       .sort({ createdAt: 1 })
-      .populate('userId', 'name skills vibeTag bio avatarColor roleBadge location currentlyBuilding')
+      .populate('userId', 'name skills vibeTag bio avatarColor avatarVersion profileSticker roleBadge location currentlyBuilding')
       .lean();
 
     return res.json({ requests });
@@ -606,7 +610,7 @@ router.get('/:id/messages', requireAuth, async (req, res, next) => {
     const rows = await Message.find({ groupId: req.params.id })
       .sort({ createdAt: -1 })
       .limit(50)
-      .populate('senderId', 'name vibeTag avatarColor')
+      .populate('senderId', 'name vibeTag avatarColor avatarVersion profileSticker')
       .lean();
 
     return res.json({ messages: rows.reverse() });

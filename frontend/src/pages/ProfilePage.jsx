@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Bookmark, BookOpen, Compass, Grid3X3, LogOut, MapPin, Pencil, ShieldCheck, X } from 'lucide-react';
+import { Bookmark, BookOpen, Compass, Download, Grid3X3, LogOut, MapPin, Pencil, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import { apiFetch } from '../lib/api';
@@ -8,46 +8,70 @@ import Skeleton from '../components/Skeleton';
 import { useToast } from '../components/Toast';
 import GroupArtwork from '../components/GroupArtwork';
 import GroupCard from '../components/GroupCard';
+import ProfileAppearance, { ProfileCover } from '../components/ProfileAppearance';
+import { downloadBuilderCard } from '../lib/builderCard';
 
 const COLOR_SWATCHES = ['#0F766E', '#B45309', '#9A3412', '#4D7C0F', '#1D4ED8', '#BE123C'];
 const TABS = ['My Rooms', 'My Articles', 'Bookmarks'];
+
+function profileForm(profile) {
+  if (!profile) return null;
+  return {
+    name: profile.name || '',
+    roleBadge: profile.roleBadge || 'Builder',
+    location: profile.location || '',
+    currentlyBuilding: profile.currentlyBuilding || '',
+    vibeTag: profile.vibeTag || '',
+    skills: (profile.skills || []).join(', '),
+    bio: profile.bio || '',
+    avatarColor: profile.avatarColor || '#0F766E',
+    coverStyle: profile.coverStyle || 'violet',
+    profileSticker: profile.profileSticker || '',
+    portfolioUrl: profile.portfolioUrl || '',
+    collaboration: profile.collaboration || '',
+  };
+}
 
 export default function ProfilePage() {
   const { user, setUser, logout, onlineUsers } = useAuth();
   const navigate = useNavigate();
   const showToast = useToast();
-  const [form, setForm] = useState(null);
+  const [form, setForm] = useState(() => profileForm(user));
   const [groups, setGroups] = useState([]);
   const [articles, setArticles] = useState([]);
   const [savedGroupItems, setSavedGroupItems] = useState([]);
   const [savedArticleItems, setSavedArticleItems] = useState([]);
   const [activeTab, setActiveTab] = useState(TABS[0]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!user);
+  const [activityLoading, setActivityLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const editDialogRef = useRef(null);
+  const editSnapshot = useRef(null);
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const preparingPhotoRef = useRef(false);
+  function handlePhotoBusy(busy) {
+    preparingPhotoRef.current = busy;
+    setPreparingPhoto(busy);
+  }
+  function cancelEdit() {
+    if (preparingPhotoRef.current) return;
+    if (editSnapshot.current) setForm(editSnapshot.current);
+    setEditing(false);
+  }
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    setActivityLoading(true);
     setError('');
     apiFetch('/api/users/me')
       .then((data) => {
         if (!active) return;
         const profile = data.user;
         setUser(profile);
-        setForm({
-          name: profile.name || '',
-          roleBadge: profile.roleBadge || 'Builder',
-          location: profile.location || '',
-          currentlyBuilding: profile.currentlyBuilding || '',
-          vibeTag: profile.vibeTag || '',
-          skills: (profile.skills || []).join(', '),
-          bio: profile.bio || '',
-          avatarColor: profile.avatarColor || '#0F766E',
-        });
+        setForm((current) => current || profileForm(profile));
         setGroups(data.groups || []);
         setArticles(data.articles || []);
         setSavedGroupItems(data.savedGroupItems || []);
@@ -55,7 +79,7 @@ export default function ProfilePage() {
       })
       .catch((err) => setError(err.message))
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) { setLoading(false); setActivityLoading(false); }
       });
     return () => {
       active = false;
@@ -70,7 +94,7 @@ export default function ProfilePage() {
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         event.preventDefault();
-        setEditing(false);
+        cancelEdit();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -124,7 +148,10 @@ export default function ProfilePage() {
       };
       const data = await apiFetch('/api/users/me', { method: 'PATCH', body: payload });
       setUser(data.user);
-      setForm((current) => ({ ...current, skills: (data.user.skills || []).join(', ') }));
+      setForm((current) => {
+        const { avatarPhoto, coverPhoto, ...rest } = current;
+        return { ...rest, skills: (data.user.skills || []).join(', ') };
+      });
       setEditing(false);
       showToast('Profile updated.');
     } catch (err) {
@@ -142,6 +169,15 @@ export default function ProfilePage() {
   const createdGroupsCount = groups.filter((group) => (
     String(group.creatorId?._id || group.creatorId) === String(user._id)
   )).length;
+  const profileSteps = [
+    ['Profile photo', Boolean(user.avatarVersion)],
+    ['Bio', Boolean(form.bio.trim())],
+    ['Current project', Boolean(form.currentlyBuilding.trim())],
+    ['Skills', Boolean(form.skills.trim())],
+    ['Portfolio', Boolean(form.portfolioUrl.trim())],
+    ['Collaboration goals', Boolean(form.collaboration.trim())],
+  ];
+  const completedSteps = profileSteps.filter(([, complete]) => complete).length;
 
   async function removeSavedGroup(groupId) {
     try {
@@ -166,17 +202,20 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
+    <div className="profile-page mx-auto max-w-5xl px-4 py-6 sm:py-10">
       <header className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-card">
-        <div className="profile-cover relative h-28 px-5 sm:h-36 sm:px-7">
-          <span className="absolute right-5 top-5 font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-accent/70 sm:right-7 sm:top-7">VibeClub · builder profile</span>
-        </div>
+        <ProfileCover user={{ ...user, ...form }} className="relative h-36 sm:h-48" />
         <div className="px-5 pb-5 sm:px-7 sm:pb-7">
           <div className="-mt-10 flex items-end justify-between gap-3">
-            <Avatar user={{ ...user, ...form }} size="xl" showOnline showRing />
-            <button type="button" onClick={() => setEditing(true)} className="mb-1 inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover">
+            <div className="relative">
+              <Avatar user={{ ...user, ...form }} size="xl" showOnline showRing />
+            </div>
+            <div className="mb-1 flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={() => downloadBuilderCard({ ...user, ...form }).catch(() => showToast('Could not download the card.'))} className="profile-upload"><Download size={15} /> <span className="hidden sm:inline">Download card</span><span className="sr-only sm:hidden">Download card</span></button>
+            <button type="button" onClick={() => { editSnapshot.current = form; setEditing(true); }} className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover">
               <Pencil size={15} strokeWidth={1.75} />Edit profile
             </button>
+            </div>
           </div>
           <div className="mt-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -186,6 +225,8 @@ export default function ProfilePage() {
           {form.location && <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-muted"><MapPin size={13} strokeWidth={1.75} />{form.location}</p>}
           <p className="mt-3 text-sm font-medium text-ink">Currently building <span className="font-normal text-muted">{form.currentlyBuilding || 'Not shared yet'}</span></p>
           {form.vibeTag && <p className="mt-1.5 text-sm text-muted">Into <span className="font-medium text-ink">{form.vibeTag}</span></p>}
+          {form.collaboration && <p className="mt-1.5 text-sm text-muted">Open to <span className="font-medium text-ink">{form.collaboration}</span></p>}
+          {/^https?:\/\//i.test(form.portfolioUrl) && <a href={form.portfolioUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm font-semibold text-accent hover:underline">View portfolio ↗</a>}
           {form.bio && <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-muted">{form.bio}</p>}
           {(form.skills || '').split(',').map((skill) => skill.trim()).filter(Boolean).length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
@@ -208,16 +249,30 @@ export default function ProfilePage() {
         </div>
       </header>
 
+      <section className="profile-completion mt-4" aria-label="Profile completion">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold text-ink">Builder profile</p>
+            <p className="mt-1 text-xs text-muted">{completedSteps === profileSteps.length ? 'Your profile is complete.' : `Add ${profileSteps.find(([, complete]) => !complete)?.[0].toLowerCase()} to help collaborators find you.`}</p>
+          </div>
+          <span className="font-mono text-sm font-semibold text-accent">{completedSteps}/{profileSteps.length} complete</span>
+        </div>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-canvas" role="progressbar" aria-label="Profile completion" aria-valuemin={0} aria-valuemax={profileSteps.length} aria-valuenow={completedSteps}>
+          <div className="h-full rounded-full bg-accent" style={{ width: `${completedSteps / profileSteps.length * 100}%` }} />
+        </div>
+      </section>
+
       {error && !editing && <p role="alert" className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditing(false); }}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) cancelEdit(); }}>
           <div ref={editDialogRef} role="dialog" aria-modal="true" aria-labelledby="edit-profile-title" className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-line bg-elevated p-5 pb-safe shadow-popover sm:rounded-3xl sm:p-7">
             <div className="mb-5 flex items-center justify-between">
               <div><h2 id="edit-profile-title" className="text-xl font-bold tracking-tight text-ink">Edit your profile</h2><p className="mt-1 text-xs text-muted">Make it easier for the right builders to find you.</p></div>
-              <button onClick={() => setEditing(false)} aria-label="Close edit profile" className="rounded-full p-2 text-muted hover:bg-canvas"><X size={20} /></button>
+              <button onClick={cancelEdit} aria-label="Close edit profile" className="rounded-full p-2 text-muted hover:bg-canvas"><X size={20} /></button>
             </div>
       <form onSubmit={handleSubmit} className="space-y-4">
+        <ProfileAppearance user={{ ...user, ...form }} onChange={updateField} onBusyChange={handlePhotoBusy} />
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium text-ink">
             Name
@@ -243,9 +298,24 @@ export default function ProfilePage() {
             Skills <span className="font-normal text-muted">(comma separated)</span>
             <input value={form.skills} onChange={(e) => updateField('skills', e.target.value)} placeholder="Design, React, marketing" className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none" />
           </label>
+          <div className="flex flex-wrap gap-1.5 sm:col-span-2">
+            {['Product design', 'React', 'Marketing', 'Research', 'Writing', 'Product strategy'].map((skill) => {
+              const skills = form.skills.split(',').map((item) => item.trim()).filter(Boolean);
+              const selected = skills.some((item) => item.toLowerCase() === skill.toLowerCase());
+              return <button key={skill} type="button" aria-pressed={selected} onClick={() => updateField('skills', (selected ? skills.filter((item) => item.toLowerCase() !== skill.toLowerCase()) : [...skills, skill].slice(0, 30)).join(', '))} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${selected ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-canvas text-muted'}`}>{selected ? '✓' : '+'} {skill}</button>;
+            })}
+          </div>
           <label className="text-sm font-medium text-ink sm:col-span-2">
             Bio
             <textarea rows={4} maxLength={500} value={form.bio} onChange={(e) => updateField('bio', e.target.value)} className="mt-1.5 w-full resize-y rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none" />
+          </label>
+          <label className="text-sm font-medium text-ink">
+            Portfolio link
+            <input type="url" maxLength={300} value={form.portfolioUrl} onChange={(e) => updateField('portfolioUrl', e.target.value)} placeholder="https://your-portfolio.com" className="profile-field" />
+          </label>
+          <label className="text-sm font-medium text-ink">
+            Open to collaboration
+            <input maxLength={120} value={form.collaboration} onChange={(e) => updateField('collaboration', e.target.value)} placeholder="e.g. Design partnerships" className="profile-field" />
           </label>
         </div>
 
@@ -268,7 +338,7 @@ export default function ProfilePage() {
 
         {error && <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
         <div className="mt-5 flex justify-end">
-          <button type="submit" disabled={saving} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
+          <button type="submit" disabled={saving || preparingPhoto} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
             {saving ? 'Saving...' : 'Save profile'}
           </button>
         </div>
@@ -292,7 +362,11 @@ export default function ProfilePage() {
             </button>
           ))}
         </div>
-        {activeTab === 'My Rooms' ? (
+        {activityLoading ? (
+          <div role="status" aria-label="Loading profile activity" className="grid gap-4 py-4 sm:grid-cols-2">
+            <Skeleton className="h-40 rounded-2xl" /><Skeleton className="h-40 rounded-2xl" />
+          </div>
+        ) : activeTab === 'My Rooms' ? (
           <div className="group-grid gap-4 py-4">
             {groups.length ? groups.map((group) => (
               <GroupCard key={group._id} group={group} onlineUsers={onlineUsers} />

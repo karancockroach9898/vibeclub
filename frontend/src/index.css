@@ -509,3 +509,87 @@
   .community-snapshot span { font-size: 10px; }
   .community-snapshot strong { font-size: 20px; }
 }
+
+.profile-cover-violet, .dark .profile-cover-violet {
+  background-image: radial-gradient(ellipse at 78% 25%, #b6a5ff88, transparent 38%), linear-gradient(120deg, #37306e, #6954c7 55%, #a889ed);
+}
+.profile-cover-ocean, .dark .profile-cover-ocean {
+  background-image: radial-gradient(ellipse at 75% 20%, #8ce5df77, transparent 38%), linear-gradient(120deg, #153d67, #137f9a 60%, #56b8bf);
+}
+.profile-cover-sunset, .dark .profile-cover-sunset {
+  background-image: radial-gradient(ellipse at 78% 25%, #ffdb9d88, transparent 38%), linear-gradient(120deg, #743269, #c95773 58%, #f29b62);
+}
+.profile-cover-forest, .dark .profile-cover-forest {
+  background-image: radial-gradient(ellipse at 78% 25%, #c5e9a688, transparent 38%), linear-gradient(120deg, #204c49, #39866c 58%, #8fb56b);
+}
+.profile-upload, .profile-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-line);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text-ink);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.profile-upload { position: relative; overflow: hidden; }
+.profile-upload input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.profile-upload:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.profile-upload:hover, .profile-remove:hover { border-color: var(--accent); color: var(--accent); }
+.profile-remove { padding: 0 9px; }
+.cover-swatch { width: 48px; height: 28px; border-radius: 8px; border: 2px solid transparent; }
+.cover-swatch.selected, .sticker-option.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sticker-option { min-width: 36px; height: 36px; padding: 0 7px; border: 1px solid var(--border-line); border-radius: 10px; background: var(--bg-surface); font-size: 17px; }
+.sticker-option:first-child { font-size: 11px; color: var(--text-muted); }
+.profile-sticker-badge { position: absolute; bottom: 0; right: -5px; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--bg-surface); border-radius: 50%; background: var(--accent-soft); font-size: 17px; }
+.profile-sticker-small { width: 18px; height: 18px; right: -4px; font-size: 10px; }
+.profile-field { display: block; width: 100%; margin-top: 6px; border: 1px solid var(--border-line); border-radius: 9px; background: var(--bg-canvas); padding: 9px 12px; color: var(--text-ink); font-size: 14px; }
+.profile-completion { padding: 18px 20px; border: 1px solid var(--border-line); border-radius: 18px; background: var(--bg-surface); box-shadow: var(--shadow-card); }
+.workspace-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 clamp(24px, 3vw, 40px);
+  border-bottom: 1px solid var(--border-line);
+  background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
+  backdrop-filter: blur(16px);
+}
+.workspace-search, .workspace-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  border: 1px solid var(--border-line);
+  border-radius: 10px;
+  background: var(--bg-canvas);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.workspace-search { padding: 0 10px; }
+.workspace-search kbd { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px; border: 1px solid var(--border-line); border-radius: 5px; background: var(--bg-surface); font-size: 10px; }
+.workspace-icon { width: 36px; }
+.workspace-search:hover, .workspace-icon:hover { border-color: var(--accent); color: var(--accent); }
+.profile-cover { position: relative; overflow: hidden; }
+.profile-cover::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background-image: radial-gradient(rgba(255,255,255,.35) 1px, transparent 1px);
+  background-size: 16px 16px;
+  mask-image: linear-gradient(110deg, transparent, black);
+  opacity: .32;
+  pointer-events: none;
+}
+.profile-cover[data-photo]::after { display: none; }
+@media (min-width: 768px) { .workspace-bar { display: flex; } }

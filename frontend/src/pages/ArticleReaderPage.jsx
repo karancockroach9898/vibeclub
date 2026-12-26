@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Bookmark, BookOpen, Share2, ThumbsUp } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bookmark, BookOpen, Download, Share2, ThumbsUp } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Avatar from '../components/Avatar';
 import Skeleton from '../components/Skeleton';
@@ -69,6 +69,17 @@ export default function ArticleReaderPage() {
     }
   }
 
+  function downloadArticle() {
+    const author = article.authorId?.name || 'VibeClub builder';
+    const content = `# ${article.title}\n\n${author} · ${article.tag || 'Builder notes'}\n\n${article.content}\n\nSource: ${window.location.href}\n`;
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/markdown;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${String(article.title || 'article').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70) || 'article'}.md`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   async function handleBookmark() {
     if (!user) {
       navigate('/auth');
@@ -122,6 +133,7 @@ export default function ArticleReaderPage() {
       <div className="flex items-center gap-1">
         <button onClick={handleBookmark} aria-label={isSaved ? 'Remove bookmark' : 'Save article'} aria-pressed={isSaved} title={isSaved ? 'Remove bookmark' : 'Save article'} className={`inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-canvas ${isSaved ? 'text-accent' : 'text-muted hover:text-ink'}`}><Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} strokeWidth={1.75} /></button>
         <button onClick={shareArticle} aria-label="Share article" title="Share article" className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink"><Share2 size={18} strokeWidth={1.75} /></button>
+        <button type="button" onClick={downloadArticle} aria-label="Download article as Markdown" title="Download Markdown" className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink"><Download size={18} strokeWidth={1.75} /></button>
       </div>
       </div>
 

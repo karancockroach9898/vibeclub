@@ -61,6 +61,14 @@ const userSchema = new mongoose.Schema(
       default: '#0F766E',
       maxlength: 7,
     },
+    avatarPhoto: { type: String, default: '', select: false },
+    coverPhoto: { type: String, default: '', select: false },
+    avatarVersion: { type: String, default: '' },
+    coverVersion: { type: String, default: '' },
+    coverStyle: { type: String, default: 'violet', enum: ['violet', 'ocean', 'sunset', 'forest'] },
+    profileSticker: { type: String, default: '', maxlength: 16 },
+    portfolioUrl: { type: String, default: '', maxlength: 300 },
+    collaboration: { type: String, default: '', maxlength: 120 },
     savedGroups: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Group' }],
       default: [],
@@ -84,6 +92,8 @@ const userSchema = new mongoose.Schema(
     toJSON: {
       transform(_doc, ret) {
         delete ret.passwordHash;
+        delete ret.avatarPhoto;
+        delete ret.coverPhoto;
         return ret;
       },
     },

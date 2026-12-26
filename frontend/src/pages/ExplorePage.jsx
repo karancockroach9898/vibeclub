@@ -3,7 +3,7 @@ import { ArrowRight, Compass, Plus, Search, SlidersHorizontal, X } from 'lucide-
 import { ArrowDownWideNarrow } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { apiFetch } from '../lib/api';
+import { apiFetch, getCachedDiscovery } from '../lib/api';
 import GroupCard from '../components/GroupCard';
 import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
@@ -22,11 +22,12 @@ const VIBES = [
 export default function ExplorePage({ mineOnly = false }) {
   const { user, setUser, socket, onlineUsers } = useAuth();
   const navigate = useNavigate();
+  const [initialGroups] = useState(() => getCachedDiscovery(mineOnly ? '/api/groups?mine=true' : '/api/groups?openOnly=true')?.groups);
   const searchRef = useRef(null);
   const requestRef = useRef(0);
-  const loadedRef = useRef(false);
-  const [groups, setGroups] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const loadedRef = useRef(Boolean(initialGroups));
+  const [groups, setGroups] = useState(initialGroups || []);
+  const [loading, setLoading] = useState(!initialGroups);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');

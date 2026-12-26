@@ -15,6 +15,12 @@ const PROFILE_FIELDS = [
   'location',
   'roleBadge',
   'avatarColor',
+  'avatarPhoto',
+  'coverPhoto',
+  'coverStyle',
+  'profileSticker',
+  'portfolioUrl',
+  'collaboration',
 ];
 const FIELD_LIMITS = {
   name: 80,
@@ -23,7 +29,28 @@ const FIELD_LIMITS = {
   currentlyBuilding: 160,
   location: 100,
   roleBadge: 40,
+  profileSticker: 16,
+  portfolioUrl: 300,
+  collaboration: 120,
 };
+
+router.get('/:id/media/:kind', async (req, res, next) => {
+  try {
+    const { id, kind } = req.params;
+    if (!mongoose.isValidObjectId(id) || !['avatar', 'cover'].includes(kind)) return res.sendStatus(404);
+    const field = kind === 'avatar' ? 'avatarPhoto' : 'coverPhoto';
+    const versionField = kind === 'avatar' ? 'avatarVersion' : 'coverVersion';
+    const user = await require('../models/User').findById(id).select('+' + field + ' ' + versionField).lean();
+    if (!user?.[field] || (req.query.v && req.query.v !== user[versionField])) return res.sendStatus(404);
+    const match = user[field].match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) return res.sendStatus(404);
+    res.type(match[1]);
+    res.set('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=60');
+    return res.send(Buffer.from(match[2], 'base64'));
+  } catch (err) {
+    return next(err);
+  }
+});
 
 router.get('/me', requireAuth, async (req, res, next) => {
   try {
@@ -43,7 +70,7 @@ router.get('/me', requireAuth, async (req, res, next) => {
       _id: { $in: memberships.map((membership) => membership.groupId) },
     })
       .sort({ createdAt: -1 })
-      .populate('creatorId', 'name avatarColor roleBadge')
+      .populate('creatorId', 'name avatarColor avatarVersion profileSticker roleBadge')
       .lean();
 
     return res.json({
@@ -80,10 +107,24 @@ router.patch('/me', requireAuth, async (req, res, next) => {
         return res.status(400).json({ error: `${field} must be a string.` });
       }
       const cleanValue = value.trim();
+      if (field === 'avatarPhoto' || field === 'coverPhoto') {
+        if (cleanValue && (cleanValue.length > 400000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(cleanValue))) {
+          return res.status(400).json({ error: 'Please choose a smaller JPEG, PNG or WebP image.' });
+        }
+        req.user[field] = cleanValue;
+        req.user[field === 'avatarPhoto' ? 'avatarVersion' : 'coverVersion'] = cleanValue ? String(Date.now()) : '';
+        continue;
+      }
+      if (field === 'coverStyle' && !['violet', 'ocean', 'sunset', 'forest'].includes(cleanValue)) {
+        return res.status(400).json({ error: 'Choose a valid cover style.' });
+      }
+      if (field === 'portfolioUrl' && cleanValue && !/^https?:\/\/[^\s]+$/i.test(cleanValue)) {
+        return res.status(400).json({ error: 'Portfolio URL must start with https:// or http://.' });
+      }
       if (field === 'name' && !cleanValue) {
         return res.status(400).json({ error: 'Name is required.' });
       }
-      if (cleanValue.length > FIELD_LIMITS[field]) {
+      if (FIELD_LIMITS[field] && cleanValue.length > FIELD_LIMITS[field]) {
         return res.status(400).json({ error: `${field} must be ${FIELD_LIMITS[field]} characters or fewer.` });
       }
       if (field === 'avatarColor' && !/^#[0-9A-Fa-f]{6}$/.test(cleanValue)) {
