@@ -51,8 +51,10 @@ export default function AiPage() {
   const [usage, setUsage] = useState(null);
   useEffect(() => {
     if (!user) return;
-    apiFetch('/api/ai/usage').then(setUsage).catch(() => {});
-  }, [user?._id, loading]);
+    const controller = new AbortController();
+    apiFetch('/api/ai/usage', { signal: controller.signal }).then(setUsage).catch(() => {});
+    return () => controller.abort();
+  }, [user?._id]);
   const starterPrompts = [
     { label: 'Find me a SaaS co-founder', mode: 'match', action: 'plan', query: 'Find me a SaaS co-founder' },
     { label: 'Critique my landing page pitch', mode: 'startup', action: 'idea', query: 'Critique my landing page pitch: ' },
@@ -73,6 +75,7 @@ export default function AiPage() {
       });
       setReply(data.reply || '');
       if (data.openGroups) setOpenGroups(data.openGroups);
+      if (data.usage) setUsage(data.usage);
     } catch (err) {
       setError(err.message);
     } finally {

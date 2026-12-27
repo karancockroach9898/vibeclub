@@ -33,6 +33,7 @@ export default function ArticlesPage() {
   const [tag, setTag] = useState('');
   const [savedOnly, setSavedOnly] = useState(false);
   const [expandedComments, setExpandedComments] = useState(() => new Set());
+  const [commentsById, setCommentsById] = useState({});
   const [commentDrafts, setCommentDrafts] = useState({});
   const [commentSaving, setCommentSaving] = useState('');
   const [confirmTarget, setConfirmTarget] = useState(null);
@@ -98,8 +99,9 @@ export default function ArticlesPage() {
     }
     try {
       const data = await apiFetch(`/api/articles/${articleId}/upvote`, { method: 'POST' });
+      const upvoted = (data.upvotes || []).some((id) => String(id?._id || id) === String(user._id));
       setArticles((current) => current.map((article) => article._id === articleId
-        ? { ...article, upvotes: data.upvotes }
+        ? { ...article, upvotesCount: data.upvoteCount, isUpvoted: upvoted }
         : article));
     } catch (err) {
       setError(err.message);
@@ -134,8 +136,9 @@ export default function ArticlesPage() {
         method: 'POST',
         body: { text },
       });
+      setCommentsById((current) => ({ ...current, [articleId]: [...(current[articleId] || []), data.comment] }));
       setArticles((current) => current.map((article) => article._id === articleId
-        ? { ...article, comments: [...(article.comments || []), data.comment] }
+        ? { ...article, commentsCount: (article.commentsCount || 0) + 1 }
         : article));
       setCommentDrafts((current) => ({ ...current, [articleId]: '' }));
     } catch (err) {
@@ -148,8 +151,9 @@ export default function ArticlesPage() {
   async function handleCommentDelete(articleId, commentId) {
     try {
       await apiFetch(`/api/articles/${articleId}/comments/${commentId}`, { method: 'DELETE' });
+      setCommentsById((current) => ({ ...current, [articleId]: (current[articleId] || []).filter((comment) => comment._id !== commentId) }));
       setArticles((current) => current.map((article) => article._id === articleId
-        ? { ...article, comments: (article.comments || []).filter((comment) => comment._id !== commentId) }
+        ? { ...article, commentsCount: Math.max(0, (article.commentsCount || 0) - 1) }
         : article));
       return true;
     } catch (err) {
@@ -169,6 +173,24 @@ export default function ArticlesPage() {
     }
     setConfirmTarget(null);
     setConfirmBusy(false);
+  }
+
+  async function toggleComments(articleId) {
+    const opening = !expandedComments.has(articleId);
+    setExpandedComments((current) => {
+      const next = new Set(current);
+      if (next.has(articleId)) next.delete(articleId);
+      else next.add(articleId);
+      return next;
+    });
+    if (opening && !commentsById[articleId]) {
+      try {
+        const data = await apiFetch(`/api/articles/${articleId}`);
+        setCommentsById((current) => ({ ...current, [articleId]: data.article?.comments || [] }));
+      } catch (err) {
+        setError(err.message);
+      }
+    }
   }
 
   function handleJoinedGroup(groupId) {
@@ -260,7 +282,7 @@ export default function ArticlesPage() {
               user &&
               (String(article.authorId?._id || article.authorId) === String(user._id) ||
                 user.role === 'admin');
-            const isUpvoted = Boolean(user && (article.upvotes || []).some((id) => String(id?._id || id) === String(user._id)));
+            const isUpvoted = Boolean(article.isUpvoted ?? (user && (article.upvotes || []).some((id) => String(id?._id || id) === String(user._id))));
             const isSaved = savedArticleIds.has(String(article._id));
             const commentsOpen = expandedComments.has(article._id);
             const authorRoom = article.authorGroups?.find((group) => group.isOpen && group.memberCount < group.maxMembers) || article.authorGroups?.[0];
@@ -314,13 +336,13 @@ export default function ArticlesPage() {
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                   <span className="rounded-full bg-accent-soft px-3 py-1 text-[10px] font-semibold text-accent">#{article.tag}</span>
-                  <span className="text-[10px] text-muted">{Math.max(1, Math.ceil((article.content || '').trim().split(/\s+/).filter(Boolean).length / 220))} min read</span>
+                  <span className="text-[10px] text-muted">{article.readTime || Math.max(1, Math.ceil((article.excerpt || article.content || '').trim().split(/\s+/).filter(Boolean).length / 220))} min read</span>
                 </div>
                 <h2 className="mt-3 text-xl font-bold leading-snug tracking-tight text-ink">
                   <Link to={`/articles/${article._id}`} className="hover:text-accent">{article.title}</Link>
                 </h2>
                 <p className="mt-3 line-clamp-3 break-words whitespace-pre-wrap text-sm leading-7 text-muted">
-                  {article.content}
+                  {article.excerpt ?? article.content}
                 </p>
                 <Link to={`/articles/${article._id}`} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-accent">Read full note <ArrowRight size={14} /></Link>
 
@@ -330,19 +352,14 @@ export default function ArticlesPage() {
                     aria-pressed={isUpvoted}
                     className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold ${isUpvoted ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-canvas hover:text-accent'}`}
                   >
-                    <ThumbsUp size={18} strokeWidth={1.8} /> <span>{article.upvotes?.length || 0}</span>
+                    <ThumbsUp size={18} strokeWidth={1.8} /> <span>{article.upvotesCount ?? article.upvotes?.length ?? 0}</span>
                   </button>
                   <button
-                    onClick={() => setExpandedComments((current) => {
-                      const next = new Set(current);
-                      if (next.has(article._id)) next.delete(article._id);
-                      else next.add(article._id);
-                      return next;
-                    })}
+                    onClick={() => toggleComments(article._id)}
                     aria-expanded={commentsOpen}
                     className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold text-muted hover:bg-canvas hover:text-ink"
                   >
-                    <MessageCircle size={18} strokeWidth={1.8} /> <span>{article.comments?.length || 0}</span>
+                    <MessageCircle size={18} strokeWidth={1.8} /> <span>{article.commentsCount ?? article.comments?.length ?? 0}</span>
                   </button>
                   <button onClick={() => handleBookmark(article._id)} aria-label={isSaved ? 'Remove bookmark' : 'Bookmark Moment'} aria-pressed={isSaved} className={`inline-flex items-center justify-center rounded-full p-2 ${isSaved ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-canvas hover:text-accent'}`}>
                     <Bookmark size={18} fill={isSaved ? 'currentColor' : 'none'} strokeWidth={1.8} />
@@ -370,7 +387,7 @@ export default function ArticlesPage() {
                 {commentsOpen && (
                   <section className="mt-3 rounded-xl bg-canvas p-3">
                     <div className="space-y-3">
-                      {(article.comments || []).map((comment) => {
+                      {(commentsById[article._id] || article.comments || []).map((comment) => {
                         const canRemove = user && (String(comment.authorId?._id || comment.authorId) === String(user._id) || user.role === 'admin');
                         return (
                           <div key={comment._id} className="flex items-start gap-2.5">
@@ -388,7 +405,7 @@ export default function ArticlesPage() {
                           </div>
                         );
                       })}
-                      {!article.comments?.length && <p className="text-xs text-muted">Start the conversation.</p>}
+                      {!(commentsById[article._id] || article.comments || []).length && <p className="text-xs text-muted">Start the conversation.</p>}
                     </div>
                     <form onSubmit={(event) => handleCommentSubmit(article._id, event)} className="mt-3 flex gap-2">
                       <input

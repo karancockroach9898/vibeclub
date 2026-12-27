@@ -1,5 +1,8 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
-import { apiFetch, clearDiscoveryCache, getToken, setToken } from '../lib/api';
+import { apiFetch, invalidateCache, getToken, setToken } from '../lib/api';
+
+const onGroupsChanged = () => invalidateCache('/api/groups');
+const onArticlesChanged = () => invalidateCache('/api/articles');
 import { createRoomSocket } from '../lib/socket';
 
 const AuthContext = createContext(null);
@@ -74,16 +77,16 @@ export function AuthProvider({ children }) {
     s.on('disconnect', onDisconnect);
     s.on('presence:users', onPresenceUsers);
     s.on('connect_error', onConnectError);
-    s.on('groups:changed', clearDiscoveryCache);
-    s.on('articles:changed', clearDiscoveryCache);
+    s.on('groups:changed', onGroupsChanged);
+    s.on('articles:changed', onArticlesChanged);
 
     return () => {
       s.off('connect', onConnect);
       s.off('disconnect', onDisconnect);
       s.off('presence:users', onPresenceUsers);
       s.off('connect_error', onConnectError);
-      s.off('groups:changed', clearDiscoveryCache);
-      s.off('articles:changed', clearDiscoveryCache);
+      s.off('groups:changed', onGroupsChanged);
+      s.off('articles:changed', onArticlesChanged);
       s.disconnect();
       setOnlineUsers(new Set());
       setSocket(null);

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Bookmark, BookOpen, Download, Share2, ThumbsUp } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bookmark, BookOpen, Download, MessageCircle, Send, Share2, ThumbsUp, Trash2 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Avatar from '../components/Avatar';
+import ConfirmDialog from '../components/ConfirmDialog';
 import Skeleton from '../components/Skeleton';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
@@ -34,6 +35,10 @@ export default function ArticleReaderPage() {
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [commentText, setCommentText] = useState('');
+  const [commentBusy, setCommentBusy] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadArticle = useCallback(async () => {
     setError('');
@@ -107,6 +112,42 @@ export default function ArticleReaderPage() {
     }
   }
 
+  async function handleCommentSubmit(event) {
+    event.preventDefault();
+    const text = commentText.trim();
+    if (!text || commentBusy) return;
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    setCommentBusy(true);
+    try {
+      const data = await apiFetch(`/api/articles/${id}/comments`, { method: 'POST', body: { text } });
+      setArticle((current) => current ? { ...current, comments: [...(current.comments || []), data.comment] } : current);
+      setCommentText('');
+      showToast('Comment added.');
+    } catch (err) {
+      showToast(err.message || 'Could not add your comment.', 'error');
+    } finally {
+      setCommentBusy(false);
+    }
+  }
+
+  async function handleDeleteComment() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await apiFetch(`/api/articles/${id}/comments/${deleteTarget._id}`, { method: 'DELETE' });
+      setArticle((current) => current ? { ...current, comments: (current.comments || []).filter((c) => c._id !== deleteTarget._id) } : current);
+      showToast('Comment deleted.');
+    } catch (err) {
+      showToast(err.message || 'Could not delete comment.', 'error');
+    } finally {
+      setDeleteTarget(null);
+      setDeleting(false);
+    }
+  }
+
   if (loading) {
     return <div className="mx-auto max-w-xl space-y-5 px-4 py-8 sm:px-6"><Skeleton className="h-6 w-32" /><Skeleton className="h-14 w-4/5" /><Skeleton className="h-96 rounded-2xl" /></div>;
   }
@@ -175,6 +216,66 @@ export default function ArticleReaderPage() {
           </div>
         </div>
       </article>
+
+      <section aria-label="Comments" className="mt-10 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <div className="flex items-center gap-2 text-sm font-bold text-ink">
+          <MessageCircle size={17} className="text-accent" /> Discussion
+          <span className="font-mono text-xs font-medium text-muted">{article.comments?.length || 0}</span>
+        </div>
+
+        <form onSubmit={handleCommentSubmit} className="mt-4 flex gap-2">
+          <input
+            maxLength={500}
+            value={commentText}
+            onChange={(e) => setCommentText(e.target.value)}
+            placeholder={user ? 'Add a thoughtful comment…' : 'Sign in to join the discussion'}
+            className="min-w-0 flex-1 rounded-xl border border-line bg-canvas px-4 py-2.5 text-sm text-ink outline-none focus:border-accent"
+          />
+          <button
+            type="submit"
+            disabled={commentBusy || !commentText.trim()}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-white hover:bg-accent-hover disabled:opacity-50"
+            aria-label="Post comment"
+          >
+            <Send size={17} />
+          </button>
+        </form>
+
+        <div className="mt-5 space-y-4">
+          {(article.comments || []).map((comment) => {
+            const canDelete = user && (String(comment.authorId?._id || comment.authorId) === String(user._id) || user.role === 'admin');
+            return (
+              <div key={comment._id} className="flex items-start gap-3 border-t border-line pt-4 first:border-t-0 first:pt-0">
+                <Avatar user={comment.authorId} size="sm" showOnline />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-sm font-semibold text-ink">{comment.authorId?.name || 'Builder'}</span>
+                    <span className="text-[11px] text-muted">{relativeTime(comment.createdAt)}</span>
+                    {canDelete && (
+                      <button type="button" onClick={() => setDeleteTarget(comment)} aria-label="Delete comment" className="ml-auto rounded-full p-1.5 text-muted hover:bg-canvas hover:text-red-600">
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-ink">{comment.text}</p>
+                </div>
+              </div>
+            );
+          })}
+          {!article.comments?.length && <p className="text-sm text-muted">No comments yet. Start the conversation.</p>}
+        </div>
+      </section>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete this comment?"
+        description="This comment will be permanently removed from the article."
+        confirmLabel="Delete"
+        destructive
+        busy={deleting}
+        onConfirm={handleDeleteComment}
+        onClose={() => setDeleteTarget(null)}
+      />
     </main>
   );
 }

@@ -1,11 +1,13 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { InstallPromptProvider } from './components/InstallPrompt';
+import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/Navbar';
-import ExplorePage from './pages/ExplorePage';
-import LandingPage from './pages/LandingPage';
+import { prefetchMajorRoutes } from './lib/routePrefetch';
+const ExplorePage = lazy(() => import('./pages/ExplorePage'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const GroupCreatePage = lazy(() => import('./pages/GroupCreatePage'));
 const ArticleCreatePage = lazy(() => import('./pages/ArticleCreatePage'));
@@ -20,7 +22,7 @@ import Skeleton from './components/Skeleton';
 import WorkspaceBar from './components/WorkspaceBar';
 import BuilderBrief from './components/BuilderBrief';
 import { ToastProvider } from './components/Toast';
-import DirectCallOverlay from './components/DirectCallOverlay';
+const DirectCallOverlay = lazy(() => import('./components/DirectCallOverlay'));
 const namedPage = (loader, name) => lazy(() => loader().then((module) => ({ default: module[name] })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const RoomEditPage = lazy(() => import('./pages/RoomEditPage'));
@@ -46,14 +48,16 @@ function WaitForSession({ children }) {
 function AppRoutes() {
   const { user, loading } = useAuth();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('vibeclub_sidebar_collapsed') === 'true');
+  useEffect(() => { prefetchMajorRoutes(); }, []);
   function toggleSidebar() {
     setCollapsed((value) => { localStorage.setItem('vibeclub_sidebar_collapsed', String(!value)); return !value; });
   }
   return (
+    <ErrorBoundary>
     <div className="min-h-[100dvh] bg-canvas text-ink">
       <Navbar collapsed={collapsed} onToggleSidebar={toggleSidebar} />
       <CommandPalette />
-      <DirectCallOverlay />
+      <Suspense fallback={null}><DirectCallOverlay /></Suspense>
       <main className={`mobile-nav-space min-h-[100dvh] md:pb-6 ${collapsed ? 'md:pl-[72px]' : 'md:pl-[248px]'}`}>
         <WorkspaceBar />
         <Suspense fallback={<PagePending />}><Routes>
@@ -92,6 +96,7 @@ function AppRoutes() {
         </Routes></Suspense>
       </main>
     </div>
+    </ErrorBoundary>
   );
 }
 

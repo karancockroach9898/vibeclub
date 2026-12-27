@@ -68,11 +68,11 @@ router.post('/', requireAuth, async (req, res) => {
         .filter((g) => g.spotsLeft > 0);
 
       const reply = await recommendGroups(query, available);
-      return res.json({ mode, reply, openGroups: available.slice(0, 10) });
+      return res.json({ mode, reply, openGroups: available.slice(0, 10), usage: { limit: DAILY_LIMIT, used: reservation.count } });
     }
 
     const reply = await startupHelper(query, action);
-    return res.json({ mode, action, reply });
+    return res.json({ mode, action, reply, usage: { limit: DAILY_LIMIT, used: reservation.count } });
   } catch (err) {
     if (reservedKey) await AiUsage.updateOne({ _id: reservedKey }, { $inc: { count: -1 } }).catch(() => {});
     const status = err.status || 500;

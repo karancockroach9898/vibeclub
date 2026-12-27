@@ -62,5 +62,7 @@ const groupSchema = new mongoose.Schema(
 );
 
 groupSchema.index({ title: 'text', description: 'text', vibeTag: 'text' });
+groupSchema.index({ isOpen: 1, stage: 1, createdAt: -1 });
+groupSchema.index({ createdAt: -1 });
 
 module.exports = mongoose.model('Group', groupSchema);

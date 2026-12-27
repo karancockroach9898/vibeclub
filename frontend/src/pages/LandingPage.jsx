@@ -41,9 +41,12 @@ export default function LandingPage() {
   }, [loadProof]);
 
   useEffect(() => {
-    const interval = window.setInterval(loadProof, 30000);
+    const interval = window.setInterval(() => {
+      if (socketConnected || document.hidden) return;
+      loadProof();
+    }, 60000);
     return () => window.clearInterval(interval);
-  }, [loadProof]);
+  }, [loadProof, socketConnected]);
 
   useEffect(() => {
     if (!socket) return undefined;

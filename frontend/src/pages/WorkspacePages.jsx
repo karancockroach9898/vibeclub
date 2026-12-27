@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { apiFetch } from '../lib/api';
+import { safeJsonParse } from '../utils/format';
 
 const topics = {
   'Artificial Intelligence': /\b(ai|artificial intelligence|chatgpt|machine learning)\b/i,
@@ -15,22 +16,38 @@ const topics = {
 
 export function NewsPage() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState(() => JSON.parse(localStorage.getItem('vibeclub_saved_briefs') || '[]'));
+  const [saved, setSaved] = useState(() => safeJsonParse(localStorage.getItem('vibeclub_saved_briefs'), []));
   const isSavedPage = id === 'saved';
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     let active = true;
-    apiFetch('/api/briefs').then((data) => { if (active) { setItems(data.items); setError(''); } }).catch((e) => { if (active) setError(e.message); });
-    const timer = setInterval(() => setRefresh((n) => n + 1), 600000);
-    return () => { active = false; clearInterval(timer); };
-  }, [refresh]);
-  function toggle(item) {
-    const next = saved.some((s) => s.id === item.id) ? saved.filter((s) => s.id !== item.id) : [...saved, item];
-    setSaved(next); localStorage.setItem('vibeclub_saved_briefs', JSON.stringify(next));
+    const controller = new AbortController();
+    apiFetch('/api/briefs', { signal: controller.signal }).then((data) => { if (active) { setItems(data.items); setError(''); } }).catch((e) => { if (active && e.name !== 'AbortError') setError(e.message); });
+    if (user) {
+      apiFetch('/api/briefs/bookmarks', { signal: controller.signal })
+        .then((data) => { if (active) setSaved(data.items || []); })
+        .catch(() => {});
+    }
+    return () => { active = false; controller.abort(); };
+  }, [refresh, user?._id]);
+  async function toggle(item) {
+    const isCurrentlySaved = saved.some((s) => s.id === item.id);
+    const next = isCurrentlySaved ? saved.filter((s) => s.id !== item.id) : [{ ...item, saved: true }, ...saved];
+    setSaved(next);
+    localStorage.setItem('vibeclub_saved_briefs', JSON.stringify(next));
+    if (user) {
+      try {
+        await apiFetch('/api/briefs/' + encodeURIComponent(item.id) + '/bookmark', {
+          method: 'POST',
+          body: item,
+        });
+      } catch (e) { setError(e.message); }
+    }
   }
   const article = id && !isSavedPage ? [...items, ...saved].find((i) => i.id === id) : null;
   if (id && !isSavedPage) return <div className="mx-auto max-w-2xl space-y-4 p-6 sm:py-10">

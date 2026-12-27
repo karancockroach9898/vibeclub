@@ -33,7 +33,7 @@ export function ThemeProvider({ children }) {
     localStorage.setItem(THEME_KEY, theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', dark ? '#14141d' : '#f5f5f8');
+      meta.setAttribute('content', dark ? '#111114' : '#F6F4EF');
     }
   }, [theme, dark]);
 

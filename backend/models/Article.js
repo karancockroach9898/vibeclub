@@ -60,5 +60,7 @@ const articleSchema = new mongoose.Schema(
 );
 
 articleSchema.index({ title: 'text', content: 'text', tag: 'text' });
+articleSchema.index({ createdAt: -1 });
+articleSchema.index({ tag: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Article', articleSchema);

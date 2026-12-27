@@ -1,5 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
+const Bookmark = require('../models/Bookmark');
+const { requireAuth } = require('../middleware/auth');
 const router = express.Router();
 const feeds = [
   { category: 'Business', source: 'BBC News', url: 'https://feeds.bbci.co.uk/news/business/rss.xml' },
@@ -60,4 +62,42 @@ router.get('/', async (_req, res, next) => {
     return res.json({ items });
   } catch (err) { return next(err); }
 });
+
+router.get('/bookmarks', requireAuth, async (req, res, next) => {
+  try {
+    const rows = await Bookmark.find({ user: req.user._id, kind: 'news' })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .select('-_id -__v -user -kind')
+      .lean();
+    return res.json({ items: rows.map((row) => ({ ...row, id: row.itemId, saved: true })) });
+  } catch (err) { return next(err); }
+});
+
+router.post('/:id/bookmark', requireAuth, async (req, res, next) => {
+  try {
+    const id = String(req.params.id || '').slice(0, 64);
+    if (!id) return res.status(400).json({ error: 'Invalid news item id.' });
+    const existing = await Bookmark.findOne({ user: req.user._id, kind: 'news', itemId: id }).lean();
+    if (existing) {
+      await Bookmark.deleteOne({ _id: existing._id });
+      return res.json({ saved: false });
+    }
+    const src = req.body && typeof req.body === 'object' ? req.body : {};
+    await Bookmark.create({
+      user: req.user._id,
+      kind: 'news',
+      itemId: id,
+      title: String(src.title || '').slice(0, 300),
+      url: String(src.url || '').slice(0, 600),
+      source: String(src.source || '').slice(0, 120),
+      category: String(src.category || '').slice(0, 60),
+      summary: String(src.summary || '').slice(0, 800),
+      image: String(src.image || '').slice(0, 600),
+      date: String(src.date || ''),
+    });
+    return res.status(201).json({ saved: true });
+  } catch (err) { return next(err); }
+});
+
 module.exports = router;

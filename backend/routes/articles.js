@@ -74,6 +74,9 @@ router.get('/', optionalAuth, async (req, res, next) => {
     const filter = {};
     const tag = String(req.query.tag || '').trim();
     const q = String(req.query.q || '').trim();
+    const sort = req.query.sort === 'popular' ? 'popular' : 'latest';
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(30, Math.max(1, Number(req.query.limit) || 15));
 
     if (tag) {
       filter.tag = new RegExp(`^${escapeRegex(tag)}$`, 'i');
@@ -83,15 +86,40 @@ router.get('/', optionalAuth, async (req, res, next) => {
       filter.$or = [{ title: rx }, { content: rx }, { tag: rx }];
     }
 
-    const rows = await Article.find(filter)
-      .sort({ createdAt: -1 })
-      .limit(50)
-      .populate('authorId', 'name vibeTag skills avatarColor avatarVersion profileSticker roleBadge')
-      .populate('comments.authorId', 'name avatarColor avatarVersion profileSticker roleBadge')
-      .lean();
+    const pipeline = [
+      { $match: filter },
+      {
+        $addFields: {
+          commentsCount: { $size: { $ifNull: ['$comments', []] } },
+          upvotesCount: { $size: { $ifNull: ['$upvotes', []] } },
+          isUpvoted: req.user ? { $in: [req.user._id, { $ifNull: ['$upvotes', []] }] } : false,
+          excerpt: { $substrCP: [{ $ifNull: ['$content', ''] }, 0, 320] },
+        },
+      },
+      { $sort: sort === 'popular' ? { upvotesCount: -1, createdAt: -1 } : { createdAt: -1 } },
+      { $facet: {
+        rows: [
+          { $skip: (page - 1) * limit },
+          { $limit: limit },
+          { $lookup: {
+            from: 'users',
+            localField: 'authorId',
+            foreignField: '_id',
+            pipeline: [{ $project: { name: 1, vibeTag: 1, skills: 1, avatarColor: 1, avatarVersion: 1, profileSticker: 1, roleBadge: 1 } }],
+            as: 'authorId',
+          } },
+          { $unwind: { path: '$authorId', preserveNullAndEmptyArrays: true } },
+          { $project: { content: 0, comments: 0, upvotes: 0 } },
+        ],
+        total: [{ $count: 'count' }],
+      } },
+    ];
 
+    const [result] = await Article.aggregate(pipeline);
+    const rows = result?.rows || [];
+    const total = result?.total?.[0]?.count || 0;
     const articles = await attachAuthorGroups(rows, req.user);
-    return res.json({ articles });
+    return res.json({ articles, page, limit, total, hasMore: page * limit < total });
   } catch (err) {
     return next(err);
   }

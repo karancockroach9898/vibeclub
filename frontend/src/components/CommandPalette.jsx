@@ -5,6 +5,9 @@ import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import Skeleton from './Skeleton';
 
+const RESULTS_TTL = 60000;
+const resultsCache = new Map(); // token -> { time, data }
+
 export default function CommandPalette() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -20,30 +23,80 @@ export default function CommandPalette() {
   const [error, setError] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
+  const liveSearchRef = useRef(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || loaded) return undefined;
     let active = true;
-    const requests = [
-      [apiFetch('/api/briefs'), (data) => setNews(data.items || [])],
-      ...(user ? [
-        [apiFetch('/api/social/people'), (data) => setPeople(data.users || [])],
-        [apiFetch('/api/social/conversations'), (data) => setConversations(data.conversations || [])],
-      ] : []),
-    ];
-    requests.forEach(([request, update]) => request.then((data) => { if (active) update(data); }).catch(() => {}));
-    return () => { active = false; };
-  }, [open, user?._id]);
+    const controller = new AbortController();
+    setLoading(true);
+    const cacheKey = user ? 'auth' : 'guest';
+    const hit = resultsCache.get(cacheKey);
+    if (hit && Date.now() - hit.time < RESULTS_TTL) {
+      const data = hit.data;
+      setGroups(data.groups || []);
+      setArticles(data.articles || []);
+      setNews(data.news || []);
+      setPeople(data.people || []);
+      setConversations(data.conversations || []);
+      setLoaded(true);
+      setLoading(false);
+      return undefined;
+    }
+
+    Promise.all([
+      apiFetch('/api/groups', { signal: controller.signal }),
+      apiFetch('/api/articles', { signal: controller.signal }),
+      apiFetch('/api/briefs', { signal: controller.signal }),
+      user ? apiFetch('/api/social/people', { signal: controller.signal }) : Promise.resolve({ users: [] }),
+      user ? apiFetch('/api/social/conversations', { signal: controller.signal }) : Promise.resolve({ conversations: [] }),
+    ])
+      .then(([groupData, articleData, newsData, peopleData, conversationData]) => {
+        if (!active) return;
+        const data = {
+          groups: groupData.groups || [],
+          articles: articleData.articles || [],
+          news: newsData.items || [],
+          people: peopleData.users || [],
+          conversations: conversationData.conversations || [],
+        };
+        setGroups(data.groups);
+        setArticles(data.articles);
+        setNews(data.news);
+        setPeople(data.people);
+        setConversations(data.conversations);
+        resultsCache.set(cacheKey, { time: Date.now(), data });
+        setError('');
+        setLoaded(true);
+      })
+      .catch((err) => {
+        if (active && err.name !== 'AbortError') setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [open, loaded, user?._id]);
 
   useEffect(() => {
-    if (!open || !user || !query.trim()) return;
+    if (!open || !user || !query.trim()) return undefined;
     let active = true;
+    liveSearchRef.current?.abort();
+    const controller = new AbortController();
+    liveSearchRef.current = controller;
     const timer = setTimeout(() => {
-      apiFetch('/api/social/people?q=' + encodeURIComponent(query.trim())).then((data) => {
-        if (active) setPeople(data.users || []);
-      }).catch(() => {});
+      apiFetch('/api/social/people?q=' + encodeURIComponent(query.trim()), { signal: controller.signal })
+        .then((data) => { if (active) setPeople(data.users || []); })
+        .catch(() => {});
     }, 180);
-    return () => { active = false; clearTimeout(timer); };
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [open, user?._id, query]);
 
   useEffect(() => {
@@ -67,31 +120,6 @@ export default function CommandPalette() {
       window.removeEventListener('vibeclub:command-open', show);
     };
   }, []);
-
-  useEffect(() => {
-    if (!open || loaded) return undefined;
-    let active = true;
-    setLoading(true);
-    Promise.all([apiFetch('/api/groups'), apiFetch('/api/articles')])
-      .then(([groupData, articleData]) => {
-        if (!active) return;
-        setGroups(groupData.groups || []);
-        setArticles(articleData.articles || []);
-        setError('');
-        setLoaded(true);
-      })
-      .catch((err) => {
-        if (active) setError(err.message);
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [open, loaded]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -121,7 +149,7 @@ export default function CommandPalette() {
         detail: `Article · #${article.tag}`,
         path: `/articles/${article._id}`,
       })),
-      ...(user ? people.map((person) => ({ kind: 'route', label: person.name, detail: 'Person · ' + (person.roleBadge || 'Builder'), path: '/profile/' + person.username })) : []),
+      ...(user ? people.map((person) => ({ kind: 'route', label: person.name, detail: 'Person · ' + (person.roleBadge || 'Builder'), path: '/profile/' + (person.username || 'builder-' + person._id) })) : []),
       ...news.map((item) => ({ kind: 'route', label: item.title, detail: 'News · ' + item.source, path: '/news/' + item.id })),
       ...(user ? conversations.map(({ user: peer }) => ({ kind: 'route', label: peer.name, detail: 'Conversation', path: '/messages/' + peer._id })) : []),
     ];
@@ -133,12 +161,8 @@ export default function CommandPalette() {
 
   function choose(item) {
     setOpen(false);
-    if (item.kind === 'create') {
-      if (!user) {
-        navigate('/auth');
-        return;
-      }
-      navigate(item.path);
+    if (item.kind === 'create' && !user) {
+      navigate('/auth');
       return;
     }
     navigate(item.path);
@@ -198,7 +222,7 @@ export default function CommandPalette() {
                 <span className="mt-0.5 block truncate text-xs text-muted">{item.detail}</span>
               </span>
               <span className="shrink-0 font-mono text-[10px] uppercase tracking-wide text-muted">
-                {item.kind === 'create' ? 'Action' : item.path.startsWith('/groups/') ? 'Room' : item.path.startsWith('/articles#') ? 'Story' : 'Go'}
+                {item.kind === 'create' ? 'Action' : item.path.startsWith('/groups/') ? 'Room' : 'Go'}
               </span>
             </button>
           ))}

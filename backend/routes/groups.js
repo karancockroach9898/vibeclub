@@ -45,19 +45,6 @@ function emitGroupUpdate(req, { groupId, creatorId, userId } = {}) {
   io.emit('admin:changed', { type: 'group', groupId: gKey });
 }
 
-async function getMemberCounts(groupIds) {
-  if (!groupIds.length) return new Map();
-  const rows = await Membership.aggregate([
-    { $match: { groupId: { $in: groupIds }, status: 'accepted' } },
-    { $group: { _id: '$groupId', count: { $sum: 1 } } },
-  ]);
-  const map = new Map();
-  for (const row of rows) {
-    map.set(String(row._id), row.count);
-  }
-  return map;
-}
-
 router.get('/', optionalAuth, async (req, res, next) => {
   try {
     const filter = {};
@@ -93,62 +80,83 @@ router.get('/', optionalAuth, async (req, res, next) => {
       filter._id = { $in: memberships.map((m) => m.groupId) };
     }
 
-    const groups = await Group.find(filter)
-      .sort({ createdAt: -1 })
-      .limit(50)
-      .populate('creatorId', 'name vibeTag skills avatarColor avatarVersion profileSticker roleBadge location currentlyBuilding')
-      .lean();
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 50));
 
-    const groupIds = groups.map((g) => g._id);
-    const counts = await getMemberCounts(groupIds);
-    const acceptedMemberships = groupIds.length
-      ? await Membership.find({ groupId: { $in: groupIds }, status: 'accepted' })
-          .sort({ createdAt: 1 })
-          .populate('userId', 'name avatarColor avatarVersion profileSticker')
-          .lean()
-      : [];
-    const previews = new Map();
-    for (const membership of acceptedMemberships) {
-      const key = String(membership.groupId);
-      if (!membership.userId) continue;
-      const groupPreviews = previews.get(key) || [];
-      if (groupPreviews.length < 4) {
-        groupPreviews.push({
-          _id: membership.userId._id,
-          name: membership.userId.name,
-          avatarColor: membership.userId.avatarColor,
-          avatarVersion: membership.userId.avatarVersion,
-          profileSticker: membership.userId.profileSticker,
-        });
-        previews.set(key, groupPreviews);
-      }
-    }
-
-    const statusMap = new Map();
-    if (req.user && groupIds.length) {
-      const myMemberships = await Membership.find({
-        groupId: { $in: groupIds },
-        userId: req.user._id,
-      })
-        .select('groupId status')
-        .lean();
-      for (const m of myMemberships) {
-        statusMap.set(String(m.groupId), m.status);
-      }
-    }
-
-    const enriched = groups.map((g) => {
+    const [rows, total] = await Promise.all([
+      Group.aggregate([
+        { $match: filter },
+        { $sort: { createdAt: -1 } },
+        { $skip: (page - 1) * limit },
+        { $limit: limit },
+        { $lookup: {
+          from: 'users',
+          localField: 'creatorId',
+          foreignField: '_id',
+          pipeline: [{ $project: { name: 1, vibeTag: 1, skills: 1, avatarColor: 1, avatarVersion: 1, profileSticker: 1, roleBadge: 1, location: 1, currentlyBuilding: 1 } }],
+          as: 'creatorId',
+        } },
+        { $unwind: { path: '$creatorId', preserveNullAndEmptyArrays: true } },
+        { $lookup: {
+          from: 'memberships',
+          localField: '_id',
+          foreignField: 'groupId',
+          pipeline: [
+            { $match: { status: 'accepted' } },
+            { $sort: { createdAt: 1 } },
+            { $limit: 4 },
+            { $lookup: {
+              from: 'users',
+              localField: 'userId',
+              foreignField: '_id',
+              pipeline: [{ $project: { name: 1, avatarColor: 1, avatarVersion: 1, profileSticker: 1 } }],
+              as: 'user',
+            } },
+            { $unwind: '$user' },
+            { $replaceRoot: { newRoot: '$user' } },
+          ],
+          as: 'memberPreviews',
+        } },
+        { $lookup: {
+          from: 'memberships',
+          localField: '_id',
+          foreignField: 'groupId',
+          pipeline: [
+            { $match: { status: 'accepted' } },
+            { $count: 'count' },
+          ],
+          as: 'memberCountInfo',
+        } },
+        ...(req.user ? [{
+          $lookup: {
+            from: 'memberships',
+            localField: '_id',
+            foreignField: 'groupId',
+            pipeline: [
+              { $match: { userId: req.user._id } },
+              { $limit: 1 },
+              { $project: { status: 1, _id: 0 } },
+            ],
+            as: 'myMembership',
+          },
+        }] : []),
+        { $addFields: {
+          memberCount: { $ifNull: [{ $first: '$memberCountInfo.count' }, 0] },
+          myStatus: req.user ? { $ifNull: [{ $first: '$myMembership.status' }, null] } : null,
+        } },
+        { $project: { memberCountInfo: 0, myMembership: 0 } },
+      ]),
+      Group.countDocuments(filter),
+    ]);
+    const enriched = rows.map((g) => {
       const creatorObjId = g.creatorId?._id || g.creatorId;
       return {
         ...g,
-        memberCount: counts.get(String(g._id)) || 0,
-        memberPreviews: previews.get(String(g._id)) || [],
-        myStatus: statusMap.get(String(g._id)) || null,
         isCreator: Boolean(req.user && String(creatorObjId) === String(req.user._id)),
       };
     });
 
-    return res.json({ groups: enriched });
+    return res.json({ groups: enriched, page, limit, total, hasMore: page * limit < total });
   } catch (err) {
     return next(err);
   }

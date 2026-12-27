@@ -3,6 +3,8 @@ const http = require('http');
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const compression = require('compression');
+const helmet = require('helmet');
 const { Server } = require('socket.io');
 
 const { authLimiter, aiLimiter } = require('./middleware/rateLimit');
@@ -47,6 +49,13 @@ const io = new Server(server, { cors: corsOptions });
 app.set('io', io);
 
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
+app.use(compression());
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '1mb' }));
 
