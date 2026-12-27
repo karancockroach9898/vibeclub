@@ -24,12 +24,13 @@ frontend with `npm install` and `npm run dev` in `frontend`.
 ## Current boundaries
 
 Direct messages support text, replies, reactions, edits, deletion and attachments
-up to 500 KB. News bookmarks are stored in the current browser. Room calls and
-direct calls require two connected browsers for end-to-end verification.
+up to 500 KB. News bookmarks are stored in MongoDB for signed-in users and in
+the current browser for guests. Room calls and direct calls require two connected
+browsers for end-to-end verification.
 
 Private and invite-only room modes, co-host roles, conversation pinning,
-cross-device news bookmarks, notification preferences and dedicated privacy
-settings remain to be implemented. Room message editing, replies and attachments
+notification preferences and dedicated privacy settings remain to be implemented.
+Room message editing, replies and attachments
 also remain to be implemented. The existing room join approval flow is available.
 
 Run `npm run build` in `frontend` for the production build. Verify the full

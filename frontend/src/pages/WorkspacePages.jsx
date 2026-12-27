@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowUpRight, Bookmark, BookmarkCheck, Newspaper, RefreshCw, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { apiFetch } from '../lib/api';
-import { safeJsonParse } from '../utils/format';
+import { useToast } from '../components/Toast';
+import { apiFetch, invalidateCache } from '../lib/api';
+import { relativeTime, safeJsonParse } from '../utils/format';
+import { Badge, Button, Card, EmptyState, Input, PageHeader, Skeleton } from '../components/ui';
 
 const topics = {
   'Artificial Intelligence': /\b(ai|artificial intelligence|chatgpt|machine learning)\b/i,
@@ -17,52 +20,266 @@ const topics = {
 export function NewsPage() {
   const { id } = useParams();
   const { user } = useAuth();
-  const [items, setItems] = useState([]);
-  const [error, setError] = useState('');
-  const [saved, setSaved] = useState(() => safeJsonParse(localStorage.getItem('vibeclub_saved_briefs'), []));
+  const showToast = useToast();
   const isSavedPage = id === 'saved';
+  const isDetail = Boolean(id && !isSavedPage);
+  const [items, setItems] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [saved, setSaved] = useState(() => safeJsonParse(localStorage.getItem('vibeclub_saved_briefs'), []));
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
-  const [refresh, setRefresh] = useState(0);
+  const [version, setVersion] = useState(0);
+
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    apiFetch('/api/briefs', { signal: controller.signal }).then((data) => { if (active) { setItems(data.items); setError(''); } }).catch((e) => { if (active && e.name !== 'AbortError') setError(e.message); });
-    if (user) {
-      apiFetch('/api/briefs/bookmarks', { signal: controller.signal })
-        .then((data) => { if (active) setSaved(data.items || []); })
-        .catch(() => {});
-    }
+    const force = version > 0;
+    if (force) {
+      invalidateCache('/api/briefs');
+      setRefreshing(true);
+    } else setLoading(true);
+
+    const briefsRequest = apiFetch(force ? '/api/briefs?refresh=1' : '/api/briefs', {
+      signal: controller.signal,
+      cache: !force,
+    });
+    const bookmarksRequest = user
+      ? apiFetch('/api/briefs/bookmarks', { signal: controller.signal, cache: false }).catch(() => null)
+      : Promise.resolve(null);
+
+    Promise.all([briefsRequest, bookmarksRequest])
+      .then(([data, bookmarks]) => {
+        if (!active) return;
+        setItems(data.items || []);
+        setCategories(data.categories || []);
+        if (bookmarks) setSaved(bookmarks.items || []);
+        else if (Array.isArray(data.savedIds) && data.savedIds.length) {
+          setSaved((current) => {
+            const known = new Map(current.map((entry) => [entry.id, entry]));
+            return data.savedIds.map((itemId) => known.get(itemId)).filter(Boolean);
+          });
+        }
+        setError('');
+      })
+      .catch((err) => {
+        if (active && err.name !== 'AbortError') setError(err.message);
+      })
+      .finally(() => {
+        if (active) { setLoading(false); setRefreshing(false); }
+      });
     return () => { active = false; controller.abort(); };
-  }, [refresh, user?._id]);
+  }, [version, user?._id]);
+
+  const savedIds = useMemo(() => new Set(saved.map((entry) => entry.id)), [saved]);
+
   async function toggle(item) {
-    const isCurrentlySaved = saved.some((s) => s.id === item.id);
-    const next = isCurrentlySaved ? saved.filter((s) => s.id !== item.id) : [{ ...item, saved: true }, ...saved];
+    const isCurrentlySaved = savedIds.has(item.id);
+    const next = isCurrentlySaved
+      ? saved.filter((entry) => entry.id !== item.id)
+      : [{ ...item, saved: true, date: item.date || new Date().toISOString() }, ...saved];
     setSaved(next);
-    localStorage.setItem('vibeclub_saved_briefs', JSON.stringify(next));
-    if (user) {
-      try {
-        await apiFetch('/api/briefs/' + encodeURIComponent(item.id) + '/bookmark', {
+    try {
+      if (user) {
+        await apiFetch(`/api/briefs/${encodeURIComponent(item.id)}/bookmark`, {
           method: 'POST',
           body: item,
         });
-      } catch (e) { setError(e.message); }
+        const bookmarks = await apiFetch('/api/briefs/bookmarks', { cache: false });
+        setSaved(bookmarks.items || []);
+      } else {
+        localStorage.setItem('vibeclub_saved_briefs', JSON.stringify(next));
+      }
+      showToast(isCurrentlySaved ? 'Removed from saved news.' : 'Saved for later.', 'success');
+    } catch (err) {
+      if (user) {
+        apiFetch('/api/briefs/bookmarks', { cache: false })
+          .then((data) => setSaved(data.items || []))
+          .catch(() => setSaved(saved));
+      } else {
+        localStorage.setItem('vibeclub_saved_briefs', JSON.stringify(saved));
+        setSaved(saved);
+      }
+      showToast(err.message, 'error');
     }
   }
-  const article = id && !isSavedPage ? [...items, ...saved].find((i) => i.id === id) : null;
-  if (id && !isSavedPage) return <div className="mx-auto max-w-2xl space-y-4 p-6 sm:py-10">
-    <Link to="/news" className="text-sm text-accent">← News</Link>
-    {article ? <><p className="brief-eyebrow">{article.source} · {article.category}</p><h1 className="text-3xl font-bold text-ink">{article.title}</h1><p className="text-sm text-muted">{Number.isFinite(Date.parse(article.date)) ? new Date(article.date).toLocaleString() : 'Publication time unavailable'}</p><p className="text-lg leading-8 text-ink">{article.summary}</p><a href={article.url} target="_blank" rel="noreferrer" className="profile-upload">Read original</a><button onClick={() => toggle(article)} className="profile-upload">{saved.some((s) => s.id === article.id) ? 'Remove bookmark' : 'Save article'}</button></> : <p>{error || (!items.length ? 'Loading article…' : 'Article is no longer available.')}</p>}
-  </div>;
-  const list = (isSavedPage ? saved : items).filter((i) => (category === 'All' || i.category === category || topics[category]?.test(i.title + ' ' + i.summary)) && (i.title + ' ' + i.summary).toLowerCase().includes(query.toLowerCase()));
-  return <div className="mx-auto max-w-6xl space-y-4 px-4 py-8 sm:px-7">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-bold text-ink">{isSavedPage ? 'Saved news' : 'News desk'}</h1><div className="flex gap-2"><Link to={isSavedPage ? '/news' : '/news/saved'} className="profile-upload">{isSavedPage ? 'All news' : 'Saved news'}</Link><button onClick={() => setRefresh((n) => n + 1)} className="profile-upload">Refresh</button></div></div>
-    <input className="profile-field" placeholder="Search news" aria-label="Search news" value={query} onChange={(e) => setQuery(e.target.value)} />
-    <div className="flex flex-wrap gap-2">{['All', 'Business', 'Technology', 'Science', ...Object.keys(topics), 'Internships'].map((c) => <button key={c} onClick={() => setCategory(c)} aria-pressed={category === c} className={`profile-upload ${category === c ? 'text-accent' : ''}`}>{c}</button>)}</div>
-    {error && <p role="alert" className="text-sm text-muted">{error} · Showing available saved results.</p>}
-    <div className="brief-grid">{list.map((item) => <article key={item.id} className="brief-card"><span className="brief-category">{item.category} · {item.source}</span><Link to={'/news/' + item.id}><strong>{item.title}</strong></Link><p className="line-clamp-3 text-sm text-muted">{item.summary}</p><button onClick={() => toggle(item)} className="text-xs font-semibold text-accent">{saved.some((s) => s.id === item.id) ? 'Saved ✓' : 'Save'}</button></article>)}</div>
-    {!list.length && <p className="text-sm text-muted">No matching stories yet.</p>}
-  </div>;
+
+  if (isDetail) {
+    const article = items.find((entry) => entry.id === id) || saved.find((entry) => entry.id === id);
+    if (loading && !article) {
+      return <div className="mx-auto max-w-3xl space-y-4 px-4 py-8 sm:px-7">
+        <Skeleton className="h-8 w-32" />
+        <Skeleton className="h-10 w-3/4" />
+        <Skeleton className="h-56 w-full" />
+      </div>;
+    }
+    return <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-7">
+      <PageHeader
+        backTo="/news"
+        backLabel="News desk"
+        eyebrow={article ? `${article.source} · ${article.category}` : 'Brief'}
+        title={article?.title || 'Brief not found'}
+        description={article?.summary}
+        badge={article?.category}
+        actions={article && (
+          <>
+            <Button
+              variant={savedIds.has(article.id) ? 'subtle' : 'secondary'}
+              leftIcon={savedIds.has(article.id) ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+              onClick={() => toggle(article)}
+            >
+              {savedIds.has(article.id) ? 'Saved' : 'Save'}
+            </Button>
+            <Button href={article.url} target="_blank" rel="noreferrer" rightIcon={<ArrowUpRight size={16} />}>
+              Read original
+            </Button>
+          </>
+        )}
+      />
+      {article ? (
+        <Card padded className="space-y-4">
+          {article.image && (
+            <img
+              src={article.image}
+              alt=""
+              loading="lazy"
+              className="h-56 w-full rounded-xl object-cover"
+              onError={(event) => { event.currentTarget.style.display = 'none'; }}
+            />
+          )}
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <Badge tone="accent">{article.category}</Badge>
+            <span>{article.source}</span>
+            {article.date && <span>· {Number.isFinite(Date.parse(article.date)) ? relativeTime(article.date) : article.date}</span>}
+          </div>
+          <p className="text-base leading-8 text-ink">{article.summary}</p>
+          {error && <p role="alert" className="text-xs text-danger">{error}</p>}
+        </Card>
+      ) : (
+        <EmptyState icon={Newspaper} title="This brief is no longer available" description={error || 'It may have rotated out of the feed or the link may be incorrect.'} action={<Button to="/news">Back to News desk</Button>} />
+      )}
+    </div>;
+  }
+
+  const sourceItems = isSavedPage ? saved : items;
+  const tabs = useMemo(() => {
+    const names = ['All', ...categories.filter((name) => name !== 'Internships' && name !== 'All')];
+    if (categories.includes('Internships') || sourceItems.some((entry) => entry.category === 'Internships')) {
+      names.push('Internships');
+    }
+    names.push(...Object.keys(topics));
+    return [...new Set(names)].map((name) => ({ id: name, label: name }));
+  }, [categories, sourceItems]);
+
+  const list = sourceItems.filter((item) => {
+    const matchesCategory = category === 'All' || item.category === category || topics[category]?.test(`${item.title} ${item.summary}`);
+    const text = `${item.title} ${item.summary} ${item.source || ''}`.toLowerCase();
+    return matchesCategory && text.includes(query.trim().toLowerCase());
+  });
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-7">
+      <PageHeader
+        eyebrow="Builder Brief"
+        title={isSavedPage ? 'Saved news' : 'News desk'}
+        description="Business, technology, science and internships — refreshed from live feeds."
+        badge={isSavedPage ? `${saved.length} saved` : `${items.length} stories`}
+        actions={
+          <>
+            <Button to={isSavedPage ? '/news' : '/news/saved'} variant="secondary" size="sm" leftIcon={<Bookmark size={15} />}>
+              {isSavedPage ? 'All news' : 'Saved news'}
+            </Button>
+            <Button size="sm" variant="secondary" loading={refreshing} leftIcon={refreshing ? null : <RefreshCw size={15} />} onClick={() => setVersion((n) => n + 1)}>
+              {refreshing ? 'Refreshing…' : 'Refresh'}
+            </Button>
+          </>
+        }
+      />
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle" />
+          <Input
+            type="search"
+            className="pl-10"
+            placeholder="Search stories, sources, topics…"
+            aria-label="Search news"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+      </div>
+
+      <Tabs items={tabs} active={category} onChange={setCategory} label="News categories" />
+
+      {error && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">
+          <span>{error} · Showing the latest available stories.</span>
+          <Button size="sm" variant="danger-outline" onClick={() => setVersion((n) => n + 1)}>Try again</Button>
+        </div>
+      )}
+
+      {loading && !items.length ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, index) => (
+            <Card key={index} className="space-y-3 p-5">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-4 w-11/12" />
+              <Skeleton className="h-4 w-3/4" />
+            </Card>
+          ))}
+        </div>
+      ) : list.length ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {list.map((item) => {
+            const isSaved = savedIds.has(item.id);
+            return (
+              <Card key={item.id} as="article" className="group flex flex-col gap-3 p-5 transition-colors hover:border-accent">
+                {item.image && (
+                  <Link to={`/news/${item.id}`} className="block overflow-hidden rounded-xl bg-canvas">
+                    <img src={item.image} alt="" loading="lazy" className="h-36 w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+                  </Link>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="accent">{item.category}</Badge>
+                  <span className="truncate text-[11px] font-medium text-muted">{item.source}</span>
+                  {item.date && Number.isFinite(Date.parse(item.date)) && (
+                    <span className="ml-auto text-[11px] text-subtle">{relativeTime(item.date)}</span>
+                  )}
+                </div>
+                <Link to={`/news/${item.id}`} className="text-[15px] font-bold leading-snug tracking-tight text-ink hover:text-accent">
+                  {item.title}
+                </Link>
+                <p className="line-clamp-3 flex-1 text-sm leading-6 text-muted">{item.summary}</p>
+                <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+                  <Button to={`/news/${item.id}`} variant="ghost" size="sm" rightIcon={<ArrowUpRight size={14} />}>Read brief</Button>
+                  <Button
+                    variant={isSaved ? 'subtle' : 'ghost'}
+                    size="sm"
+                    aria-label={isSaved ? 'Remove bookmark' : 'Save brief'}
+                    leftIcon={isSaved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
+                    onClick={() => toggle(item)}
+                  >
+                    {isSaved ? 'Saved' : 'Save'}
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      ) : (
+        <EmptyState
+          icon={isSavedPage ? Bookmark : Search}
+          title={isSavedPage ? 'No saved briefs yet' : 'No matching stories'}
+          description={isSavedPage ? 'Bookmark a story to keep it here for later.' : 'Try another category or clear your search.'}
+          action={query || category !== 'All' ? <Button variant="secondary" onClick={() => { setQuery(''); setCategory('All'); }}>Clear filters</Button> : <Button to="/news">Browse News desk</Button>}
+        />
+      )}
+    </div>
+  );
 }
 
 export function CallsPage({ video = false }) {
