@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowDownUp, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
-import Skeleton from './Skeleton';
+import { Skeleton } from './ui';
 
 const RESULTS_TTL = 60000;
 const resultsCache = new Map(); // auth state -> { time, data }

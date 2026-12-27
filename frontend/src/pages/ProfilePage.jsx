@@ -4,7 +4,7 @@ import { Bookmark, BookOpen, Compass, Download, Grid3X3, LogOut, MapPin, Pencil,
 import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import { apiFetch } from '../lib/api';
-import Skeleton from '../components/Skeleton';
+import { Skeleton } from '../components/ui';
 import { useToast } from '../components/Toast';
 import GroupArtwork from '../components/GroupArtwork';
 import GroupCard from '../components/GroupCard';

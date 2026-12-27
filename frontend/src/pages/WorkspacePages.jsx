@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Bookmark, BookmarkCheck, Newspaper, RefreshCw, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bell, Bookmark, BookmarkCheck, CheckCheck, Newspaper, RefreshCw, Search, Video } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../components/Toast';
 import { apiFetch, invalidateCache } from '../lib/api';
 import { relativeTime, safeJsonParse } from '../utils/format';
-import { Badge, Button, Card, EmptyState, Input, PageHeader, Skeleton } from '../components/ui';
+import { Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Skeleton } from '../components/ui';
 
 const topics = {
   'Artificial Intelligence': /\b(ai|artificial intelligence|chatgpt|machine learning)\b/i,
@@ -286,10 +286,45 @@ export function CallsPage({ video = false }) {
   const { user } = useAuth();
   const [rooms, setRooms] = useState([]);
   const [error, setError] = useState('');
-  useEffect(() => { if (user) apiFetch('/api/groups?mine=true').then((d) => setRooms(d.groups || [])).catch((e) => setError(e.message)); }, [user?._id]);
-  return <div className="mx-auto max-w-4xl space-y-4 p-6"><h1 className="text-3xl font-bold text-ink">{video ? 'Video calls' : 'Voice calls'}</h1><p className="text-sm text-muted">Open a joined room to enter its live stage.</p>
-    {error && <p role="alert">{error}</p>}{rooms.map((r) => <Link key={r._id} to={'/rooms/' + r._id + '?stage=1'} className="block rounded-xl border border-line bg-surface p-4 text-ink">{r.title} →</Link>)}
-    <Link to="/rooms" className="profile-upload">Browse rooms</Link></div>;
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!user) { setLoading(false); return undefined; }
+    let active = true;
+    const controller = new AbortController();
+    apiFetch('/api/groups?mine=true', { signal: controller.signal })
+      .then((d) => { if (active) { setRooms(d.groups || []); setError(''); } })
+      .catch((e) => { if (active && e.name !== 'AbortError') setError(e.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; controller.abort(); };
+  }, [user?._id]);
+
+  const title = video ? 'Video calls' : 'Voice calls';
+  return <div className="mx-auto max-w-4xl space-y-5 px-4 py-8 sm:px-7">
+    <PageHeader
+      eyebrow="Live"
+      title={title}
+      description="Open a joined room to enter its live stage."
+      actions={<Button to="/rooms" variant="secondary" size="sm">Browse rooms</Button>}
+    />
+    {!user ? (
+      <EmptyState icon={Video} title="Sign in to join a call" description="You need an account to enter room stages." action={<Button to="/auth">Sign in</Button>} />
+    ) : error ? (
+      <div role="alert" className="rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">{error}</div>
+    ) : loading ? (
+      <div className="space-y-2">{Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className="h-16 w-full rounded-2xl" />)}</div>
+    ) : rooms.length ? (
+      <div className="space-y-2">
+        {rooms.map((room) => (
+          <Link key={room._id} to={'/rooms/' + room._id + '?stage=1'} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 text-sm font-semibold text-ink transition-colors hover:border-accent">
+            <span className="min-w-0 truncate">{room.title}</span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-accent">Enter stage <ArrowRight size={14} /></span>
+          </Link>
+        ))}
+      </div>
+    ) : (
+      <EmptyState icon={Video} title="No joined rooms yet" description="Join a room to unlock its voice and video stage." action={<Button to="/rooms" variant="secondary">Browse rooms</Button>} />
+    )}
+  </div>;
 }
 
 export function SettingsPage() {
@@ -306,19 +341,61 @@ export function SettingsPage() {
     setAccent(value); localStorage.setItem('vibeclub_accent', value);
     window.dispatchEvent(new Event('vibeclub:accent'));
   }
-  return <div className="mx-auto max-w-3xl space-y-5 p-6"><h1 className="text-3xl font-bold text-ink">Settings</h1>
-    <section className="rounded-2xl border border-line bg-surface p-5"><h2 className="font-bold text-ink">Appearance</h2><div className="mt-3 flex gap-2">{['light', 'dark', 'system'].map((t) => <button key={t} aria-pressed={theme === t} onClick={() => setTheme(t)} className={`profile-upload ${theme === t ? 'text-accent' : ''}`}>{t}</button>)}</div></section>
-    <section className="rounded-2xl border border-line bg-surface p-5"><h2 className="font-bold text-ink">Accent color</h2><div className="mt-3 flex gap-3">{['#5546db', '#087e79', '#a13f79', '#a34c20'].map((color) => <button key={color} aria-label={'Choose ' + color} aria-pressed={accent === color} onClick={() => changeAccent(color)} className={`cover-swatch ${accent === color ? 'selected' : ''}`} style={{ background: color }} />)}</div></section>
-    <section className="rounded-2xl border border-line bg-surface p-5"><h2 className="font-bold text-ink">Audio and camera</h2>
-      <button onClick={discoverDevices} className="profile-upload mt-3">List devices</button>
-      {deviceError && <p role="alert">{deviceError}</p>}
-      {['audioinput', 'videoinput'].map((kind) => <label key={kind} className="mt-3 block text-sm text-ink">{kind === 'audioinput' ? 'Microphone' : 'Camera'}
-        <select className="profile-field" defaultValue={localStorage.getItem(kind === 'audioinput' ? 'vibeclub_mic_device' : 'vibeclub_camera_device') || ''} onChange={(e) => localStorage.setItem(kind === 'audioinput' ? 'vibeclub_mic_device' : 'vibeclub_camera_device', e.target.value)}>
-          <option value="">System default</option>{devices.filter((d) => d.kind === kind && d.deviceId !== 'default').map((d, i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Device ${i + 1}`}</option>)}
-        </select>
-      </label>)}
-    </section>
-    {user && <Link to="/profile" className="profile-upload">Edit profile</Link>}
+  return <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-7">
+    <PageHeader eyebrow="Preferences" title="Settings" description="Personalize appearance and choose your media devices." />
+    <Card padded className="space-y-3">
+      <div><h2 className="text-base font-bold text-ink">Appearance</h2><p className="text-xs text-muted">Choose how VibeClub looks on this device.</p></div>
+      <div className="flex flex-wrap gap-2">
+        {['light', 'dark', 'system'].map((option) => (
+          <Button key={option} variant={theme === option ? 'primary' : 'secondary'} size="sm" aria-pressed={theme === option} onClick={() => setTheme(option)}>
+            {option.charAt(0).toUpperCase() + option.slice(1)}
+          </Button>
+        ))}
+      </div>
+    </Card>
+    <Card padded className="space-y-3">
+      <div><h2 className="text-base font-bold text-ink">Accent color</h2><p className="text-xs text-muted">Pick a highlight for buttons and active states.</p></div>
+      <div className="flex flex-wrap gap-3">
+        {['#5546db', '#087e79', '#a13f79', '#a34c20'].map((color) => (
+          <button
+            key={color}
+            type="button"
+            aria-label={'Choose ' + color}
+            aria-pressed={accent === color}
+            onClick={() => changeAccent(color)}
+            className={`cover-swatch ${accent === color ? 'selected' : ''}`}
+            style={{ background: color }}
+          />
+        ))}
+      </div>
+    </Card>
+    <Card padded className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="text-base font-bold text-ink">Audio and camera</h2><p className="text-xs text-muted">Select preferred devices for room calls.</p></div>
+        <Button variant="secondary" size="sm" onClick={discoverDevices}>List devices</Button>
+      </div>
+      {deviceError && <p role="alert" className="text-xs text-danger">{deviceError}</p>}
+      {['audioinput', 'videoinput'].map((kind) => {
+        const storageKey = kind === 'audioinput' ? 'vibeclub_mic_device' : 'vibeclub_camera_device';
+        return (
+          <Field key={kind} label={kind === 'audioinput' ? 'Microphone' : 'Camera'} htmlFor={'device-' + kind}>
+            {({ id }) => (
+              <Select
+                id={id}
+                defaultValue={localStorage.getItem(storageKey) || ''}
+                onChange={(e) => localStorage.setItem(storageKey, e.target.value)}
+              >
+                <option value="">System default</option>
+                {devices.filter((d) => d.kind === kind && d.deviceId !== 'default').map((d, i) => (
+                  <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Device ${i + 1}`}</option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        );
+      })}
+    </Card>
+    {user && <Button to="/profile" variant="secondary">Edit profile</Button>}
   </div>;
 }
 
@@ -326,17 +403,53 @@ export function NotificationCenter() {
   const { user, socket } = useAuth();
   const [items, setItems] = useState([]);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
-    if (!user) return;
-    const load = () => apiFetch('/api/notifications').then((d) => setItems(d.notifications || [])).catch((e) => setError(e.message));
-    load(); socket?.on('notification:new', load);
-    return () => socket?.off('notification:new', load);
+    if (!user) { setLoading(false); return undefined; }
+    let active = true;
+    const load = () => apiFetch('/api/notifications')
+      .then((d) => { if (active) { setItems(d.notifications || []); setError(''); } })
+      .catch((e) => { if (active && e.name !== 'AbortError') setError(e.message); })
+      .finally(() => { if (active) setLoading(false); });
+    load();
+    socket?.on('notification:new', load);
+    return () => { active = false; socket?.off('notification:new', load); };
   }, [user?._id, socket]);
+
+  const unread = items.filter((item) => !item.read).length;
+
   async function readAll() {
-    try { await apiFetch('/api/notifications/read-all', { method: 'PATCH' }); setItems((a) => a.map((i) => ({ ...i, read: true }))); }
-    catch (e) { setError(e.message); }
+    try {
+      await apiFetch('/api/notifications/read-all', { method: 'PATCH' });
+      setItems((current) => current.map((item) => ({ ...item, read: true })));
+    } catch (e) { setError(e.message); }
   }
-  return <div className="mx-auto max-w-3xl space-y-4 p-6"><div className="flex justify-between"><h1 className="text-3xl font-bold text-ink">Notifications</h1><button onClick={readAll} className="profile-upload">Mark all read</button></div>
-    {error && <p role="alert">{error}</p>}{items.map((i) => <Link key={i._id} to={i.link || '/'} className="block rounded-xl border border-line bg-surface p-4 text-sm text-ink">{!i.read && '● '}{i.text}</Link>)}
-    {!items.length && <p className="text-muted">No notifications yet.</p>}</div>;
+
+  return <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-7">
+    <PageHeader
+      eyebrow="Inbox"
+      title="Notifications"
+      badge={unread ? `${unread} unread` : undefined}
+      actions={<Button variant="secondary" size="sm" disabled={!unread} leftIcon={<CheckCheck size={15} />} onClick={readAll}>Mark all read</Button>}
+    />
+    {!user ? (
+      <EmptyState icon={Bell} title="Sign in to see notifications" description="Get updates when builders interact with your rooms and articles." action={<Button to="/auth">Sign in</Button>} />
+    ) : error ? (
+      <div role="alert" className="rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">{error}</div>
+    ) : loading ? (
+      <div className="space-y-2">{Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className="h-16 w-full rounded-xl" />)}</div>
+    ) : items.length ? (
+      <div className="space-y-2">
+        {items.map((item) => (
+          <Link key={item._id} to={item.link || '/'} className={`flex items-center gap-3 rounded-xl border p-4 text-sm transition-colors hover:border-accent ${item.read ? 'border-line bg-surface text-muted' : 'border-accent/30 bg-accent-soft/40 font-medium text-ink'}`}>
+            {!item.read && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-accent" />}
+            <span className="min-w-0 flex-1">{item.text}</span>
+            <ArrowRight size={14} aria-hidden="true" className="shrink-0 text-subtle" />
+          </Link>
+        ))}
+      </div>
+    ) : (
+      <EmptyState icon={Bell} title="All caught up" description="Notifications about your rooms, articles and connections will appear here." />
+    )}
+  </div>;
 }

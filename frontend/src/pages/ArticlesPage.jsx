@@ -7,7 +7,7 @@ import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import Avatar from '../components/Avatar';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { ArticleSkeleton } from '../components/Skeleton';
+import { ArticleSkeleton } from '../components/ui';
 import { useToast } from '../components/Toast';
 
 function relativeTime(value) {

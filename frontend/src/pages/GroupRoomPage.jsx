@@ -7,7 +7,7 @@ import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import Avatar from '../components/Avatar';
 import ConfirmDialog from '../components/ConfirmDialog';
-import Skeleton from '../components/Skeleton';
+import { Skeleton } from '../components/ui';
 import { useToast } from '../components/Toast';
 import GroupArtwork from '../components/GroupArtwork';
 import RoomAppearance from '../components/RoomAppearance';

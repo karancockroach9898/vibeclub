@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { mediaConstraints } from '../lib/mediaPreferences';
+import { Button, Modal } from './ui';
 
 export default function DirectCallOverlay() {
   const { socket } = useAuth();
@@ -101,22 +102,56 @@ export default function DirectCallOverlay() {
       setCall((c) => ({ ...c, incoming: false, status: 'Connecting…' }));
     } catch { send('decline'); cleanup(); setError('Microphone or camera is unavailable.'); }
   }
-  if (!call && !error) return null;
-  return <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4">
-    <section role="dialog" aria-modal="true" aria-label="Direct call" className="w-full max-w-lg space-y-4 rounded-3xl border border-line bg-surface p-5 shadow-popover">
-      <h2 className="text-xl font-bold text-ink">{call ? call.name : 'Call unavailable'}</h2>
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      {call && <><p className="text-sm text-muted">{call.status} · {call.kind}</p>
-        {!call.incoming && <div className="grid grid-cols-2 gap-2"><video ref={remote} autoPlay playsInline className="aspect-[3/4] w-full rounded-xl bg-black object-cover" /><video ref={local} autoPlay playsInline muted className="aspect-[3/4] w-full rounded-xl bg-black object-cover" /></div>}
-        <div className="flex gap-2">
-          {call.incoming ? <button onClick={accept} className="profile-upload">Accept</button> : <>
-            <button aria-label="Toggle microphone" className="profile-upload" onClick={() => { stream.current?.getAudioTracks().forEach((t) => { t.enabled = !mic; }); setMic(!mic); }}>{mic ? <Mic size={18} /> : <MicOff size={18} />}</button>
-            {call.kind === 'video' && <button aria-label="Toggle camera" className="profile-upload" onClick={() => { stream.current?.getVideoTracks().forEach((t) => { t.enabled = !cam; }); setCam(!cam); }}>{cam ? <Video size={18} /> : <VideoOff size={18} />}</button>}
-          </>}
-          <button onClick={() => { send(call.incoming ? 'decline' : 'end'); cleanup(); }} className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white"><PhoneOff size={16} />{call.incoming ? 'Decline' : 'End'}</button>
-        </div>
-      </>}
-      {!call && <button onClick={() => setError('')} className="profile-upload">Close</button>}
-    </section>
-  </div>;
+  return (
+    <Modal
+      open={Boolean(call || error)}
+      onClose={() => setError('')}
+      dismissible={!call}
+      showCloseButton={!call}
+      titleId="direct-call-title"
+      size="lg"
+    >
+      <h2 id="direct-call-title" className="text-lg font-bold tracking-tight text-ink">{call ? call.name : 'Call unavailable'}</h2>
+      {error && <p role="alert" className="mt-1.5 text-sm text-danger">{error}</p>}
+      {call && (
+        <>
+          <p className="mt-1 text-sm text-muted">{call.status} · {call.kind}</p>
+          {!call.incoming && (
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <video ref={remote} autoPlay playsInline className="aspect-[3/4] w-full rounded-xl bg-black object-cover" />
+              <video ref={local} autoPlay playsInline muted className="aspect-[3/4] w-full rounded-xl bg-black object-cover" />
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {call.incoming ? (
+              <Button onClick={accept}>Accept</Button>
+            ) : (
+              <>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  aria-label="Toggle microphone"
+                  onClick={() => { stream.current?.getAudioTracks().forEach((t) => { t.enabled = !mic; }); setMic(!mic); }}
+                  leftIcon={mic ? <Mic size={18} /> : <MicOff size={18} />}
+                />
+                {call.kind === 'video' && (
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    aria-label="Toggle camera"
+                    onClick={() => { stream.current?.getVideoTracks().forEach((t) => { t.enabled = !cam; }); setCam(!cam); }}
+                    leftIcon={cam ? <Video size={18} /> : <VideoOff size={18} />}
+                  />
+                )}
+              </>
+            )}
+            <Button variant="danger" leftIcon={<PhoneOff size={16} />} onClick={() => { send(call.incoming ? 'decline' : 'end'); cleanup(); }}>
+              {call.incoming ? 'Decline' : 'End'}
+            </Button>
+          </div>
+        </>
+      )}
+      {!call && <div className="mt-4 flex justify-end"><Button variant="secondary" onClick={() => setError('')}>Close</Button></div>}
+    </Modal>
+  );
 }

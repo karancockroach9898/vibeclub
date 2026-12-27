@@ -1,11 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Paperclip, Phone, Send, Users, UserPlus, Video, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  MessageCircle,
+  Paperclip,
+  Phone,
+  Search,
+  Send,
+  Users,
+  UserPlus,
+  Video,
+  X,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import Avatar from '../components/Avatar';
 import ConfirmDialog from '../components/ConfirmDialog';
-import Skeleton from '../components/Skeleton';
+import { Badge, Button, Card, EmptyState, Input, PageHeader, Skeleton } from '../components/ui';
 
 function startCall(person, kind) {
   window.dispatchEvent(new CustomEvent('vibeclub:direct-call', { detail: { id: person._id, name: person.name, kind } }));
@@ -19,11 +31,22 @@ function previewText(last) {
 }
 
 export function PeopleList({ users = [] }) {
-  return <div className="grid gap-3 sm:grid-cols-2">{users.map((person) => (
-    <Link key={person._id} to={'/profile/' + (person.username || 'builder-' + person._id)} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 hover:border-accent">
-      <Avatar user={person} showOnline /><span className="min-w-0 flex-1"><strong className="block truncate text-sm text-ink">{person.name}</strong><span className="text-xs text-muted">{person.roleBadge || 'Builder'}</span></span><ArrowLeft size={16} className="rotate-180 text-muted" />
-    </Link>
-  ))}</div>;
+  return <div className="grid gap-3 sm:grid-cols-2">
+    {users.map((person) => (
+      <Link
+        key={person._id}
+        to={'/profile/' + (person.username || 'builder-' + person._id)}
+        className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-accent"
+      >
+        <Avatar user={person} showOnline />
+        <span className="min-w-0 flex-1">
+          <strong className="block truncate text-sm text-ink">{person.name}</strong>
+          <span className="mt-0.5 block truncate text-xs text-muted">{person.roleBadge || 'Builder'}</span>
+        </span>
+        <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-subtle" />
+      </Link>
+    ))}
+  </div>;
 }
 
 export function PeoplePage({ type = 'people' }) {
@@ -43,12 +66,51 @@ export function PeoplePage({ type = 'people' }) {
     }, 150);
     return () => { active = false; clearTimeout(timer); controller.abort(); };
   }, [query, type]);
-  return <div className="mx-auto max-w-5xl space-y-5 px-4 py-8 sm:px-7">
-    <h1 className="text-3xl font-bold text-ink">{type === 'people' ? 'Discover people' : type === 'followers' ? 'Followers' : 'Following'}</h1>
-    {type === 'people' && <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search names or interests" aria-label="Search people" className="profile-field" />}
-    {error && <p role="alert" className="text-sm text-muted">{error} — Sign in to view your connections.</p>}
-    {loading ? <Skeleton className="h-24" /> : users.length ? <PeopleList users={users} /> : !error && <p className="text-muted">No people found yet.</p>}
-  </div>;
+
+  const title = type === 'people' ? 'Discover people' : type === 'followers' ? 'Followers' : 'Following';
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-5 px-4 py-8 sm:px-7">
+      <PageHeader
+        eyebrow="Community"
+        title={title}
+        description={type === 'people' ? 'Find builders to collaborate with, follow, or message.' : 'People in your network.'}
+        badge={users.length ? `${users.length} builders` : undefined}
+      />
+      {type === 'people' && (
+        <div className="relative max-w-md">
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle" />
+          <Input
+            type="search"
+            className="pl-10"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search names or interests"
+            aria-label="Search people"
+          />
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">
+          {error} — Sign in to view your connections.
+        </div>
+      )}
+      {loading ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-20 w-full rounded-2xl" />)}
+        </div>
+      ) : users.length ? (
+        <PeopleList users={users} />
+      ) : !error ? (
+        <EmptyState
+          icon={Users}
+          title="No people found yet"
+          description={query ? 'Try a different name or interest.' : 'Check back soon as more builders join.'}
+          action={query ? <Button variant="secondary" onClick={() => setQuery('')}>Clear search</Button> : undefined}
+        />
+      ) : null}
+    </div>
+  );
 }
 
 export function PublicProfile() {
@@ -68,6 +130,7 @@ export function PublicProfile() {
       .catch((err) => { if (active && err.name !== 'AbortError') setError(err.message); });
     return () => { active = false; controller.abort(); };
   }, [username]);
+
   async function follow() {
     setBusy(true);
     try {
@@ -75,30 +138,65 @@ export function PublicProfile() {
       setProfile((p) => ({ ...p, follows: data.follows, followers: p.followers + (data.follows ? 1 : -1) }));
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
-  if (!profile) return <div className="mx-auto max-w-4xl p-6">{error || <Skeleton className="h-48" />}</div>;
+
+  if (!profile) {
+    return <div className="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-7">
+      {error ? <div role="alert" className="rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">{error}</div> : <Skeleton className="h-72 w-full rounded-3xl" />}
+    </div>;
+  }
+
   const person = profile.user;
-  return <div className="mx-auto max-w-4xl space-y-5 px-4 py-8">
-    <section className="overflow-hidden rounded-3xl border border-line bg-surface">
-      <div className={'profile-cover profile-cover-' + (person.coverStyle || 'violet') + ' h-36'} />
-      <div className="space-y-4 p-6">
-        <Avatar user={person} size="xl" showOnline />
-        <h1 className="text-3xl font-bold text-ink">{person.name}</h1>
-        <p className="text-sm text-muted">@{person.username} · {person.roleBadge || 'Builder'}</p>
-        <p className="text-sm leading-6 text-muted">{person.bio}</p>
-        <div className="flex flex-wrap gap-2">{person.skills?.map((skill) => <span key={skill} className="rounded-full bg-accent-soft px-3 py-1 text-xs text-accent">{skill}</span>)}</div>
-        <p className="text-sm text-muted">{profile.followers} followers · {profile.following} following</p>
-        {String(user?._id) === String(person._id) ? <Link to="/profile" className="profile-upload">Edit profile</Link> : <div className="flex gap-2">
-          <button disabled={busy} onClick={follow} className="profile-upload"><UserPlus size={16} />{profile.follows ? 'Unfollow' : 'Follow'}</button>
-          <button onClick={() => navigate('/messages/' + person._id)} className="profile-upload"><MessageCircle size={16} />Message</button>
-          <button disabled={!socketConnected} onClick={() => startCall(person, 'voice')} className="profile-upload" aria-label="Start voice call"><Phone size={16} /></button>
-          <button disabled={!socketConnected} onClick={() => startCall(person, 'video')} className="profile-upload" aria-label="Start video call"><Video size={16} /></button>
-        </div>}
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      </div>
-    </section>
-    <h2 className="text-xl font-bold text-ink">Communities</h2>
-    {profile.rooms.map((room) => <Link key={room._id} to={'/rooms/' + room._id} className="block rounded-xl border border-line bg-surface p-4 text-ink">{room.title}</Link>)}
-  </div>;
+  const isSelf = String(user?._id) === String(person._id);
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-7">
+      <Card as="section" className="overflow-hidden">
+        <div className={'profile-cover profile-cover-' + (person.coverStyle || 'violet') + ' h-36'} />
+        <div className="space-y-4 p-6">
+          <Avatar user={person} size="xl" showOnline />
+          <div>
+            <h1 className="text-display-md font-bold text-ink">{person.name}</h1>
+            <p className="mt-0.5 text-sm text-muted">@{person.username} · {person.roleBadge || 'Builder'}</p>
+          </div>
+          {person.bio && <p className="text-sm leading-6 text-ink">{person.bio}</p>}
+          {person.skills?.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {person.skills.map((skill) => <Badge key={skill} tone="accent" size="md">{skill}</Badge>)}
+            </div>
+          )}
+          <p className="text-xs font-medium text-muted">
+            <strong className="text-ink">{profile.followers}</strong> followers · <strong className="text-ink">{profile.following}</strong> following
+          </p>
+          {isSelf ? (
+            <Button to="/profile" variant="secondary" leftIcon={<ArrowLeft size={15} className="rotate-180" />}>Edit profile</Button>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button variant={profile.follows ? 'secondary' : 'primary'} loading={busy} leftIcon={<UserPlus size={16} />} onClick={follow}>
+                {profile.follows ? 'Unfollow' : 'Follow'}
+              </Button>
+              <Button variant="secondary" leftIcon={<MessageCircle size={16} />} onClick={() => navigate('/messages/' + person._id)}>Message</Button>
+              <Button variant="secondary" size="icon" disabled={!socketConnected} aria-label="Start voice call" title="Start voice call" onClick={() => startCall(person, 'voice')} leftIcon={<Phone size={16} />} />
+              <Button variant="secondary" size="icon" disabled={!socketConnected} aria-label="Start video call" title="Start video call" onClick={() => startCall(person, 'video')} leftIcon={<Video size={16} />} />
+            </div>
+          )}
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        </div>
+      </Card>
+      <section className="space-y-3">
+        <h2 className="text-base font-bold text-ink">Communities</h2>
+        {profile.rooms?.length ? (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {profile.rooms.map((room) => (
+              <Link key={room._id} to={'/rooms/' + room._id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4 text-sm font-semibold text-ink transition-colors hover:border-accent">
+                <span className="truncate">{room.title}</span>
+                <ArrowRight size={15} className="shrink-0 text-subtle" />
+              </Link>
+            ))}
+          </div>
+        ) : <EmptyState icon={Users} title="No rooms yet" description="This builder hasn't joined any rooms." />}
+      </section>
+    </div>
+  );
 }
 
 export function MessagesPage() {
@@ -109,6 +207,7 @@ export function MessagesPage() {
   const [messages, setMessages] = useState([]);
   const [hasMore, setHasMore] = useState(false);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const [peerQuery, setPeerQuery] = useState('');
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
@@ -118,8 +217,6 @@ export function MessagesPage() {
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const scrollRef = useRef(null);
-  const messagesRef = useRef(messages);
-  messagesRef.current = messages;
 
   const scrollToBottom = useCallback(() => {
     const el = scrollRef.current;
@@ -234,9 +331,12 @@ export function MessagesPage() {
     if ((!text.trim() && !attachment) || sending) return;
     setSending(true);
     try {
-      const data = await apiFetch('/api/social/messages/' + id + (editing ? '/' + editing._id : ''), { method: editing ? 'PATCH' : 'POST',
-        body: { text: text.trim(), attachment, replyTo: reply?._id } });
-      setMessages((current) => editing ? current.map((m) => String(m._id) === String(data.message._id) ? data.message : m)
+      const data = await apiFetch('/api/social/messages/' + id + (editing ? '/' + editing._id : ''), {
+        method: editing ? 'PATCH' : 'POST',
+        body: { text: text.trim(), attachment, replyTo: reply?._id },
+      });
+      setMessages((current) => editing
+        ? current.map((m) => String(m._id) === String(data.message._id) ? data.message : m)
         : [...current.filter((m) => String(m._id) !== String(data.message._id)), data.message]);
       setText(''); setAttachment(null); setReply(null); setEditing(null); setError('');
       scrollToBottom();
@@ -269,64 +369,162 @@ export function MessagesPage() {
     reader.readAsDataURL(file);
   }
 
-  if (!user) return <div className="p-8"><Link to="/auth">Sign in to view messages</Link></div>;
-  return <div className="mx-auto max-w-6xl px-4 py-8">
-    <h1 className="mb-5 text-3xl font-bold text-ink">Messages</h1>
-    {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
-    <div className="grid min-h-[480px] overflow-hidden rounded-2xl border border-line bg-surface md:grid-cols-[260px_1fr]">
-      <aside className={`${id ? 'hidden md:block' : ''} border-r border-line p-3`}>
-        <Link to="/people" className="profile-upload mb-3"><Users size={16} />Find people</Link>
-        {conversations.map(({ user: person, last, unreadCount }) => <Link key={person._id} to={'/messages/' + person._id} className={`mb-1 flex items-center gap-3 rounded-xl p-3 ${String(id) === String(person._id) ? 'bg-accent-soft' : 'hover:bg-canvas'}`}>
-          <Avatar user={person} showOnline />
-          <span className="min-w-0 flex-1"><strong className="block truncate text-sm text-ink">{person.name}</strong><span className="block truncate text-xs text-muted">{previewText(last)}</span></span>
-          {unreadCount > 0 && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 font-mono text-[10px] font-semibold text-white">{unreadCount}</span>}
-        </Link>)}
-        {!conversations.length && <p className="p-3 text-sm text-muted">Start a conversation from a profile.</p>}
-      </aside>
-      <section className={`${id ? 'flex' : 'hidden md:flex'} min-w-0 flex-col`}>
-        {id && peer ? <>
-          <header className="flex items-center gap-3 border-b border-line p-4"><Link to="/messages" className="text-sm text-accent md:hidden">Back</Link><Avatar user={peer} showOnline /><strong className="flex-1 text-ink">{peer.name}</strong>
-            <button disabled={!socketConnected} onClick={() => startCall(peer, 'voice')} className="profile-upload" aria-label="Start voice call"><Phone size={16} /></button>
-            <button disabled={!socketConnected} onClick={() => startCall(peer, 'video')} className="profile-upload" aria-label="Start video call"><Video size={16} /></button>
-          </header>
-          <div ref={scrollRef} className="flex max-h-[60vh] min-h-64 flex-1 flex-col gap-3 overflow-y-auto p-4">
-            {hasMore && <button type="button" onClick={loadEarlier} disabled={loadingEarlier} className="mx-auto rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-muted hover:text-ink">{loadingEarlier ? 'Loading…' : 'Load earlier messages'}</button>}
-            {messages.map((message) => {
-              const mine = String(message.sender?._id || message.sender) === String(user._id);
-              const parent = messages.find((m) => String(m._id) === String(message.replyTo));
-              return <div key={message._id} className={`max-w-[85%] ${mine ? 'self-end' : 'self-start'}`}>
-                <div className={`rounded-2xl px-4 py-2 text-sm ${mine ? 'chat-bubble-mine' : 'chat-bubble-other'}`}>
-                  {parent && <p className="mb-2 border-l-2 border-current pl-2 text-xs opacity-70">{parent.text || 'Attachment'}</p>}
-                  {message.text}
-                  {message.attachment?.data && (message.attachment.type?.startsWith('image/')
-                    ? <img src={message.attachment.data} alt={message.attachment.name || 'Attachment'} className="mt-2 max-h-48 max-w-full rounded-lg object-cover" />
-                    : <a href={message.attachment.data} download={message.attachment.name} className="mt-2 block underline">{message.attachment.name || 'Attachment'}</a>)}
-                  <time className="mt-1 block text-[10px] opacity-60">{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{mine && (message.read || String(message.recipient?._id || message.recipient) !== String(id)) ? ' · Read' : ''}</time>
-                </div>
-                <div className="mt-1 flex flex-wrap gap-2 text-xs text-muted">
-                  <button type="button" onClick={() => { setReply(message); setEditing(null); }}>Reply</button>
-                  {['👍', '🔥', '❤️', '🎉'].map((emoji) => <button key={emoji} type="button" onClick={() => updateMessage(message, emoji)}>{emoji}{message.reactions?.filter((r) => r.emoji === emoji).length || ''}</button>)}
-                  {mine && <><button type="button" onClick={() => { setEditing(message); setReply(null); setText(message.text); }}>Edit</button><button type="button" onClick={() => setConfirmTarget(message)}>Delete</button></>}
-                </div>
-              </div>;
-            })}
+  if (!user) {
+    return <div className="mx-auto max-w-3xl px-4 py-10">
+      <EmptyState icon={MessageCircle} title="Sign in to view messages" description="Chat with builders, share files and start voice or video calls." action={<Button to="/auth">Sign in</Button>} />
+    </div>;
+  }
+
+  const filteredConversations = conversations.filter(({ user: person }) =>
+    `${person?.name || ''} ${person?.username || ''}`.toLowerCase().includes(peerQuery.trim().toLowerCase())
+  );
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-7">
+      <PageHeader
+        eyebrow="Your space"
+        title="Messages"
+        badge={conversations.length ? `${conversations.length} chats` : undefined}
+        actions={<Button to="/people" size="sm" variant="secondary" leftIcon={<Users size={15} />}>Find people</Button>}
+      />
+      {error && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError('')} aria-label="Dismiss error" className="rounded-full p-1 hover:bg-black/5"><X size={15} /></button>
+        </div>
+      )}
+      <Card className="grid min-h-[480px] overflow-hidden md:grid-cols-[268px_1fr]">
+        <aside className={`${id ? 'hidden md:flex' : 'flex'} flex-col border-b border-line p-3 md:border-b-0 md:border-r`}>
+          <div className="relative mb-3">
+            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
+            <Input type="search" className="pl-9" placeholder="Search chats" aria-label="Search conversations" value={peerQuery} onChange={(e) => setPeerQuery(e.target.value)} />
           </div>
-          <form onSubmit={send} className="border-t border-line p-3">
-            {(reply || editing || attachment) && <div className="mb-2 flex items-center gap-2 text-xs text-muted"><span className="flex-1">{editing ? 'Editing message' : reply ? 'Replying to: ' + (reply.text || 'Attachment') : attachment?.name}</span><button type="button" onClick={() => { setReply(null); setEditing(null); setAttachment(null); setText(''); }} aria-label="Cancel"><X size={15} /></button></div>}
-            <div className="flex gap-2"><label className="profile-upload"><Paperclip size={16} /><input type="file" className="sr-only" onChange={attach} aria-label="Attach file" /></label><input value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} placeholder="Write a message" className="min-w-0 flex-1 rounded-xl bg-canvas px-3 text-sm text-ink" /><button type="submit" disabled={sending || (!text.trim() && !attachment)} className="rounded-xl bg-accent p-3 text-white disabled:opacity-50" aria-label="Send message"><Send size={18} /></button></div>
-          </form>
-        </> : <p className="m-auto p-5 text-sm text-muted">Select a conversation.</p>}
-      </section>
+          <div className="flex-1 space-y-1 overflow-y-auto">
+            {filteredConversations.map(({ user: person, last, unreadCount }) => (
+              <Link
+                key={person._id}
+                to={'/messages/' + person._id}
+                aria-current={String(id) === String(person._id) ? 'page' : undefined}
+                className={`flex items-center gap-3 rounded-xl p-3 transition-colors ${String(id) === String(person._id) ? 'bg-accent-soft' : 'hover:bg-canvas'}`}
+              >
+                <Avatar user={person} showOnline />
+                <span className="min-w-0 flex-1">
+                  <strong className="block truncate text-sm text-ink">{person.name}</strong>
+                  <span className="block truncate text-xs text-muted">{previewText(last)}</span>
+                </span>
+                {unreadCount > 0 && <span className="unread-badge shrink-0" aria-label={`${unreadCount} unread messages`}>{unreadCount > 99 ? '99+' : unreadCount}</span>}
+              </Link>
+            ))}
+            {!filteredConversations.length && (
+              <p className="p-3 text-xs leading-5 text-muted">{peerQuery ? 'No matching conversations.' : 'Start a conversation from a profile.'}</p>
+            )}
+          </div>
+        </aside>
+
+        <section className={`${id ? 'flex' : 'hidden md:flex'} min-w-0 flex-col`}>
+          {id && peer ? (
+            <>
+              <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+                <Link to="/messages" className="inline-flex items-center gap-1 text-xs font-semibold text-accent md:hidden"><ArrowLeft size={15} />Back</Link>
+                <Avatar user={peer} showOnline />
+                <div className="min-w-0 flex-1">
+                  <strong className="block truncate text-sm text-ink">{peer.name}</strong>
+                  <span className="block truncate text-[11px] text-muted">@{peer.username}</span>
+                </div>
+                <Button variant="secondary" size="icon" disabled={!socketConnected} aria-label="Start voice call" title="Start voice call" onClick={() => startCall(peer, 'voice')} leftIcon={<Phone size={16} />} />
+                <Button variant="secondary" size="icon" disabled={!socketConnected} aria-label="Start video call" title="Start video call" onClick={() => startCall(peer, 'video')} leftIcon={<Video size={16} />} />
+              </header>
+              <div ref={scrollRef} className="flex max-h-[60vh] min-h-64 flex-1 flex-col gap-3 overflow-y-auto p-4">
+                {hasMore && (
+                  <button type="button" onClick={loadEarlier} disabled={loadingEarlier} className="mx-auto rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-accent hover:text-accent disabled:opacity-50">
+                    {loadingEarlier ? 'Loading…' : 'Load earlier messages'}
+                  </button>
+                )}
+                {messages.map((message) => {
+                  const mine = String(message.sender?._id || message.sender) === String(user._id);
+                  const parent = messages.find((m) => String(m._id) === String(message.replyTo));
+                  return (
+                    <div key={message._id} className={`max-w-[85%] ${mine ? 'self-end' : 'self-start'}`}>
+                      <div className={`rounded-2xl px-4 py-2 text-sm ${mine ? 'chat-bubble-mine' : 'chat-bubble-other'}`}>
+                        {parent && <p className="mb-2 border-l-2 border-current pl-2 text-xs opacity-70">{parent.text || 'Attachment'}</p>}
+                        {message.text}
+                        {message.attachment?.data && (message.attachment.type?.startsWith('image/')
+                          ? <img src={message.attachment.data} alt={message.attachment.name || 'Attachment'} className="mt-2 max-h-48 max-w-full rounded-lg object-cover" />
+                          : <a href={message.attachment.data} download={message.attachment.name} className="mt-2 block underline">{message.attachment.name || 'Attachment'}</a>)}
+                        <time className="mt-1 block text-[10px] opacity-60">
+                          {new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {mine && (message.read || String(message.recipient?._id || message.recipient) !== String(id)) ? ' · Read' : ''}
+                        </time>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <button type="button" onClick={() => { setReply(message); setEditing(null); }} className="hover:text-accent">Reply</button>
+                        {['👍', '🔥', '❤️', '🎉'].map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            aria-label={`React with ${emoji}`}
+                            onClick={() => updateMessage(message, emoji)}
+                            className="rounded-full px-1 transition-colors hover:bg-canvas"
+                          >
+                            {emoji}{message.reactions?.filter((r) => r.emoji === emoji).length || ''}
+                          </button>
+                        ))}
+                        {mine && (
+                          <>
+                            <button type="button" onClick={() => { setEditing(message); setReply(null); setText(message.text); }} className="hover:text-accent">Edit</button>
+                            <button type="button" onClick={() => setConfirmTarget(message)} className="hover:text-danger">Delete</button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <form onSubmit={send} className="border-t border-line p-3">
+                {(reply || editing || attachment) && (
+                  <div className="mb-2 flex items-center gap-2 text-xs text-muted">
+                    <span className="min-w-0 flex-1 truncate">{editing ? 'Editing message' : reply ? 'Replying to: ' + (reply.text || 'Attachment') : attachment?.name}</span>
+                    <button type="button" onClick={() => { setReply(null); setEditing(null); setAttachment(null); setText(''); }} aria-label="Cancel" className="rounded-full p-1 hover:bg-canvas hover:text-ink"><X size={15} /></button>
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <label className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface text-muted transition-colors hover:border-accent hover:text-accent focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+                    <Paperclip size={17} aria-hidden="true" />
+                    <input type="file" className="sr-only" onChange={attach} aria-label="Attach file" />
+                  </label>
+                  <input
+                    value={text}
+                    maxLength={4000}
+                    onChange={(e) => setText(e.target.value)}
+                    placeholder="Write a message"
+                    aria-label="Write a message"
+                    className="control-field min-w-0 flex-1"
+                  />
+                  <Button type="submit" size="icon" loading={sending} disabled={!text.trim() && !attachment} aria-label="Send message" leftIcon={sending ? null : <Send size={17} />} />
+                </div>
+              </form>
+            </>
+          ) : (
+            <EmptyState
+              icon={MessageCircle}
+              title="Select a conversation"
+              description="Choose a chat on the left, or find people to start a new one."
+              action={<Button to="/people" variant="secondary" size="sm">Find people</Button>}
+              className="m-auto max-w-sm border-0 bg-transparent"
+            />
+          )}
+        </section>
+      </Card>
+      <ConfirmDialog
+        open={Boolean(confirmTarget)}
+        title="Delete this message?"
+        description="This message will be permanently removed from the conversation."
+        confirmLabel="Delete"
+        destructive
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onClose={() => setConfirmTarget(null)}
+      />
     </div>
-    <ConfirmDialog
-      open={Boolean(confirmTarget)}
-      title="Delete this message?"
-      description="This message will be permanently removed from the conversation."
-      confirmLabel="Delete"
-      destructive
-      busy={deleting}
-      onConfirm={confirmDelete}
-      onClose={() => setConfirmTarget(null)}
-    />
-  </div>;
+  );
 }

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
-import Skeleton from '../components/Skeleton';
+import { Skeleton } from '../components/ui';
 
 function InlineMarkdown({ text }) {
   return String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, index) => {

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import GroupCard from '../components/GroupCard';
-import { ArticleSkeleton, GroupCardSkeleton } from '../components/Skeleton';
+import { ArticleSkeleton, GroupCardSkeleton } from '../components/ui';
 import DiscoveryHero from '../components/DiscoveryHero';
 import Avatar from '../components/Avatar';
 

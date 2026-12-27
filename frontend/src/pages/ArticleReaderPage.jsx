@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUpRight, Bookmark, BookOpen, Download, MessageCircle, S
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Avatar from '../components/Avatar';
 import ConfirmDialog from '../components/ConfirmDialog';
-import Skeleton from '../components/Skeleton';
+import { Skeleton } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import { useToast } from '../components/Toast';

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, Volume2, VolumeX } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
-import Skeleton from './Skeleton';
+import { Skeleton } from './ui';
 
 const MUTE_KEY = 'vibeclub_notifications_muted';
 

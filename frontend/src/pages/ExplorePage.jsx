@@ -9,7 +9,7 @@ import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import DiscoveryHero from '../components/DiscoveryHero';
 import BuilderBrief from '../components/BuilderBrief';
-import { GroupCardSkeleton } from '../components/Skeleton';
+import { GroupCardSkeleton } from '../components/ui';
 
 const STAGES = ['Idea', 'Building', 'Launched'];
 const VIBES = [

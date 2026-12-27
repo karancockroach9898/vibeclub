@@ -19,7 +19,7 @@ const AiPage = lazy(() => import('./pages/AiPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 import CommandPalette from './components/CommandPalette';
-import Skeleton from './components/Skeleton';
+import { Skeleton } from './components/ui';
 import WorkspaceBar from './components/WorkspaceBar';
 import BuilderBrief from './components/BuilderBrief';
 import { ToastProvider } from './components/Toast';
