@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { Button } from './ui';
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -35,13 +36,9 @@ export default class ErrorBoundary extends Component {
           <p className="mt-3 break-words rounded-lg bg-canvas px-3 py-2 font-mono text-[11px] text-muted">
             {this.state.error?.message || 'Unknown error'}
           </p>
-          <button
-            type="button"
-            onClick={this.reset}
-            className="mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
-          >
-            <RefreshCw size={16} /> Reload VibeClub
-          </button>
+          <Button onClick={this.reset} leftIcon={<RefreshCw size={16} />} className="mt-5">
+            Reload VibeClub
+          </Button>
         </div>
       </div>
     );

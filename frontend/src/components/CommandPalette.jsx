@@ -6,7 +6,13 @@ import { apiFetch } from '../lib/api';
 import Skeleton from './Skeleton';
 
 const RESULTS_TTL = 60000;
-const resultsCache = new Map(); // token -> { time, data }
+const resultsCache = new Map(); // auth state -> { time, data }
+
+function isEditableTarget(target) {
+  if (!target) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
 
 export default function CommandPalette() {
   const { user } = useAuth();
@@ -109,6 +115,9 @@ export default function CommandPalette() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         show();
+      } else if (event.key === '/' && !open && !isEditableTarget(event.target)) {
+        event.preventDefault();
+        show();
       } else if (event.key === 'Escape') {
         setOpen(false);
       }
@@ -119,7 +128,7 @@ export default function CommandPalette() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('vibeclub:command-open', show);
     };
-  }, []);
+  }, [open]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -205,7 +214,7 @@ export default function CommandPalette() {
             placeholder="Search rooms, articles, and actions..."
             className="h-14 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
           />
-          <kbd className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-muted">ESC</kbd>
+          <kbd className="kbd-key">ESC</kbd>
         </div>
         <div className="max-h-[55vh] overflow-y-auto p-2">
           {loading && <div className="space-y-2 px-3 py-4"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>}
@@ -215,6 +224,7 @@ export default function CommandPalette() {
               key={`${item.kind}-${item.path}-${item.label}`}
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => choose(item)}
+              aria-current={index === activeIndex ? 'true' : undefined}
               className={`flex w-full items-center justify-between gap-4 rounded-xl px-3 py-2.5 text-left ${index === activeIndex ? 'bg-accent-soft' : 'hover:bg-canvas'}`}
             >
               <span className="min-w-0">

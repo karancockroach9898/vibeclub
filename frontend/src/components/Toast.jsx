@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 
 const ToastContext = createContext(null);
 let nextToastId = 0;
@@ -26,11 +26,19 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={showToast}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2 max-md:bottom-auto max-md:left-1/2 max-md:right-auto max-md:top-3 max-md:-translate-x-1/2">
+      <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-toast flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2 max-md:bottom-auto max-md:left-1/2 max-md:right-auto max-md:top-3 max-md:-translate-x-1/2">
         {toasts.map((toast) => (
-          <div key={toast.id} role="status" className={`pointer-events-auto flex items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-medium text-ink shadow-xl ${toast.type === 'error' ? 'border-red-500/50' : ''}`}>
-            {toast.type === 'error' ? <AlertCircle size={18} className="shrink-0 text-red-500" /> : <CheckCircle2 size={18} className="shrink-0 text-accent" />}
-            <span>{toast.message}</span>
+          <div key={toast.id} role="status" className={`ui-slide-up pointer-events-auto flex items-center gap-2 rounded-2xl border bg-elevated px-4 py-3 text-sm font-medium text-ink shadow-popover ${toast.type === 'error' ? 'border-danger/40' : 'border-line'}`}>
+            {toast.type === 'error' ? <AlertCircle size={18} className="shrink-0 text-danger" /> : <CheckCircle2 size={18} className="shrink-0 text-accent" />}
+            <span className="min-w-0 flex-1 break-words">{toast.message}</span>
+            <button
+              type="button"
+              aria-label="Dismiss notification"
+              onClick={() => setToasts((current) => current.filter((item) => item.id !== toast.id))}
+              className="rounded-full p-1 text-subtle hover:bg-canvas hover:text-ink"
+            >
+              <X size={14} />
+            </button>
           </div>
         ))}
       </div>

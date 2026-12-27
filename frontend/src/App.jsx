@@ -1,10 +1,11 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { InstallPromptProvider } from './components/InstallPrompt';
 import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/Navbar';
+import { pageTitle } from './lib/navigation';
 import { prefetchMajorRoutes } from './lib/routePrefetch';
 const ExplorePage = lazy(() => import('./pages/ExplorePage'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
@@ -45,6 +46,16 @@ function WaitForSession({ children }) {
   return loading ? <PagePending /> : children;
 }
 
+function RouteEffects() {
+  const { pathname, hash } = useLocation();
+  const title = pageTitle(pathname);
+  useEffect(() => {
+    document.title = `${title} · VibeClub`;
+    if (!hash) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname, hash, title]);
+  return <span role="status" aria-live="polite" className="sr-only">{title} page</span>;
+}
+
 function AppRoutes() {
   const { user, loading } = useAuth();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('vibeclub_sidebar_collapsed') === 'true');
@@ -55,10 +66,12 @@ function AppRoutes() {
   return (
     <ErrorBoundary>
     <div className="min-h-[100dvh] bg-canvas text-ink">
+      <a href="#main-content" className="skip-link">Skip to content</a>
+      <RouteEffects />
       <Navbar collapsed={collapsed} onToggleSidebar={toggleSidebar} />
       <CommandPalette />
       <Suspense fallback={null}><DirectCallOverlay /></Suspense>
-      <main className={`mobile-nav-space min-h-[100dvh] md:pb-6 ${collapsed ? 'md:pl-[72px]' : 'md:pl-[248px]'}`}>
+      <main id="main-content" tabIndex={-1} className={`mobile-nav-space min-h-[100dvh] outline-none md:pb-6 ${collapsed ? 'md:pl-[72px]' : 'md:pl-[248px]'}`}>
         <WorkspaceBar />
         <Suspense fallback={<PagePending />}><Routes>
           <Route path="/" element={user || loading ? <DashboardPage /> : <LandingPage />} />
