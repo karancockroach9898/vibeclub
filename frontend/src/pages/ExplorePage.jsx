@@ -18,6 +18,7 @@ const VIBES = [
   ['Design', 'Design & Growth'],
   ['Commerce', 'Website Selling'],
   ['Brainstorm', 'Chill Brainstorm'],
+  ...['Technology', 'Artificial Intelligence', 'Gaming', 'Music', 'Education', 'Study Groups', 'Startups', 'Design', 'Entertainment', 'Science', 'General Discussion'].map((category) => [category, category]),
 ];
 
 export default function ExplorePage({ mineOnly = false }) {

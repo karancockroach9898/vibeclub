@@ -143,6 +143,7 @@ function setupSocket(io) {
   });
 
   io.on('connection', (socket) => {
+    require('./directCalls')(io, socket);
     const joinedCalls = new Set();
     const userId = String(socket.user._id?._id || socket.user._id);
     socket.join(`user:${userId}`);

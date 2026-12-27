@@ -12,6 +12,7 @@ import { useToast } from '../components/Toast';
 import GroupArtwork from '../components/GroupArtwork';
 import RoomAppearance from '../components/RoomAppearance';
 import { roomArtUrl } from '../lib/roomAppearance';
+import { mediaConstraints } from '../lib/mediaPreferences';
 
 const RTC_CONFIG = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
@@ -580,9 +581,9 @@ export default function GroupRoomPage() {
       let stream;
       let audioOnlyFallback = false;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        stream = await navigator.mediaDevices.getUserMedia(mediaConstraints(true));
       } catch {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        stream = await navigator.mediaDevices.getUserMedia(mediaConstraints(false));
         audioOnlyFallback = true;
       }
       const videoAvailable = stream.getVideoTracks().length > 0;
@@ -865,6 +866,7 @@ export default function GroupRoomPage() {
               <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{group.description}</p>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1">
+            {group.isCreator && <Link to={'/rooms/' + id + '/edit'} className="profile-upload">Edit room</Link>}
             {group.isCreator && <button type="button" onClick={() => setAppearanceOpen(true)} title="Customize room" aria-label="Customize room" className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-canvas hover:text-accent"><Palette size={18} /></button>}
             {user && (
               <button type="button" onClick={handleToggleSaved} aria-label={isSaved ? 'Remove group from saved' : 'Save group'} title={isSaved ? 'Remove from saved' : 'Save group'} aria-pressed={isSaved} className={`inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-canvas ${isSaved ? 'text-accent' : 'text-muted hover:text-ink'}`}>

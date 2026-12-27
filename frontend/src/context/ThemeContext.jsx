@@ -6,16 +6,24 @@ const ThemeContext = createContext(null);
 function getInitialTheme() {
   if (typeof window === 'undefined') return 'light';
   const stored = localStorage.getItem(THEME_KEY);
-  if (stored === 'light' || stored === 'dark') return stored;
-  return 'light';
+  if (['light', 'dark', 'system'].includes(stored)) return stored;
+  return 'system';
 }
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(getInitialTheme);
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark = theme === 'dark' || (theme === 'system' && systemDark);
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const update = () => setSystemDark(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
+    if (dark) {
       root.classList.add('dark');
       root.dataset.theme = 'dark';
     } else {
@@ -25,16 +33,30 @@ export function ThemeProvider({ children }) {
     localStorage.setItem(THEME_KEY, theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#09090B' : '#F8F9FA');
+      meta.setAttribute('content', dark ? '#14141d' : '#f5f5f8');
     }
-  }, [theme]);
+  }, [theme, dark]);
 
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  useEffect(() => {
+    function applyAccent() {
+      const root = document.documentElement;
+      const color = localStorage.getItem('vibeclub_accent');
+      if (!color || !/^#[0-9a-f]{6}$/i.test(color)) return;
+      root.style.setProperty('--accent', color);
+      root.style.setProperty('--accent-hover', 'color-mix(in srgb, ' + color + ' 82%, black)');
+      root.style.setProperty('--accent-soft', 'color-mix(in srgb, ' + color + ' 15%, var(--bg-surface))');
+    }
+    applyAccent();
+    window.addEventListener('vibeclub:accent', applyAccent);
+    return () => window.removeEventListener('vibeclub:accent', applyAccent);
   }, []);
 
+  const toggleTheme = useCallback(() => {
+    setTheme(dark ? 'light' : 'dark');
+  }, [dark]);
+
   return (
-    <ThemeContext.Provider value={{ theme, isDark: theme === 'dark', setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, isDark: dark, setTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

@@ -12,11 +12,39 @@ export default function CommandPalette() {
   const [query, setQuery] = useState('');
   const [groups, setGroups] = useState([]);
   const [articles, setArticles] = useState([]);
+  const [people, setPeople] = useState([]);
+  const [news, setNews] = useState([]);
+  const [conversations, setConversations] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    const requests = [
+      [apiFetch('/api/briefs'), (data) => setNews(data.items || [])],
+      ...(user ? [
+        [apiFetch('/api/social/people'), (data) => setPeople(data.users || [])],
+        [apiFetch('/api/social/conversations'), (data) => setConversations(data.conversations || [])],
+      ] : []),
+    ];
+    requests.forEach(([request, update]) => request.then((data) => { if (active) update(data); }).catch(() => {}));
+    return () => { active = false; };
+  }, [open, user?._id]);
+
+  useEffect(() => {
+    if (!open || !user || !query.trim()) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      apiFetch('/api/social/people?q=' + encodeURIComponent(query.trim())).then((data) => {
+        if (active) setPeople(data.users || []);
+      }).catch(() => {});
+    }, 180);
+    return () => { active = false; clearTimeout(timer); };
+  }, [open, user?._id, query]);
 
   useEffect(() => {
     const show = () => {
@@ -72,6 +100,8 @@ export default function CommandPalette() {
   const items = useMemo(() => {
     const commands = [
       { kind: 'route', label: 'Explore', detail: 'Find builder crews', path: '/explore' },
+      { kind: 'route', label: 'News', detail: 'Latest technology and business', path: '/news' },
+      ...(user ? [{ kind: 'route', label: 'Messages', detail: 'Direct conversations', path: '/messages' }, { kind: 'route', label: 'People', detail: 'Discover builders', path: '/people' }] : []),
       { kind: 'route', label: 'Articles', detail: 'Read build notes', path: '/articles' },
       { kind: 'route', label: 'AI Co-Pilot', detail: 'Match or plan', path: '/ai' },
       ...(user ? [{ kind: 'route', label: 'My Groups', detail: 'Your joined rooms', path: '/groups/mine' }] : []),
@@ -91,12 +121,15 @@ export default function CommandPalette() {
         detail: `Article · #${article.tag}`,
         path: `/articles/${article._id}`,
       })),
+      ...(user ? people.map((person) => ({ kind: 'route', label: person.name, detail: 'Person · ' + (person.roleBadge || 'Builder'), path: '/profile/' + person.username })) : []),
+      ...news.map((item) => ({ kind: 'route', label: item.title, detail: 'News · ' + item.source, path: '/news/' + item.id })),
+      ...(user ? conversations.map(({ user: peer }) => ({ kind: 'route', label: peer.name, detail: 'Conversation', path: '/messages/' + peer._id })) : []),
     ];
     const cleanQuery = query.trim().toLowerCase();
     return cleanQuery
       ? commands.filter((item) => `${item.label} ${item.detail}`.toLowerCase().includes(cleanQuery))
       : commands;
-  }, [articles, groups, query, user]);
+  }, [articles, groups, people, news, conversations, query, user]);
 
   function choose(item) {
     setOpen(false);

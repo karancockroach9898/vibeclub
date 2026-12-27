@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const crypto = require('crypto');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
@@ -52,6 +53,7 @@ router.post('/signup', async (req, res, next) => {
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await User.create({
       name,
+      username: (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'builder') + '-' + crypto.randomBytes(5).toString('hex'),
       email,
       passwordHash,
       skills,

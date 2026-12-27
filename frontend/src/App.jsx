@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { InstallPromptProvider } from './components/InstallPrompt';
@@ -20,6 +20,19 @@ import Skeleton from './components/Skeleton';
 import WorkspaceBar from './components/WorkspaceBar';
 import BuilderBrief from './components/BuilderBrief';
 import { ToastProvider } from './components/Toast';
+import DirectCallOverlay from './components/DirectCallOverlay';
+const namedPage = (loader, name) => lazy(() => loader().then((module) => ({ default: module[name] })));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const RoomEditPage = lazy(() => import('./pages/RoomEditPage'));
+const Social = (name) => namedPage(() => import('./pages/SocialPage'), name);
+const Workspace = (name) => namedPage(() => import('./pages/WorkspacePages'), name);
+const PeoplePage = Social('PeoplePage');
+const PublicProfile = Social('PublicProfile');
+const MessagesPage = Social('MessagesPage');
+const NewsPage = Workspace('NewsPage');
+const CallsPage = Workspace('CallsPage');
+const SettingsPage = Workspace('SettingsPage');
+const NotificationCenter = Workspace('NotificationCenter');
 
 function PagePending() {
   return <div role="status" aria-label="Loading page" className="mx-auto max-w-5xl space-y-4 px-4 py-8"><Skeleton className="h-10 w-48" /><Skeleton className="h-48 rounded-2xl" /><Skeleton className="h-32 rounded-2xl" /></div>;
@@ -32,14 +45,37 @@ function WaitForSession({ children }) {
 
 function AppRoutes() {
   const { user, loading } = useAuth();
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('vibeclub_sidebar_collapsed') === 'true');
+  function toggleSidebar() {
+    setCollapsed((value) => { localStorage.setItem('vibeclub_sidebar_collapsed', String(!value)); return !value; });
+  }
   return (
     <div className="min-h-[100dvh] bg-canvas text-ink">
-      <Navbar />
+      <Navbar collapsed={collapsed} onToggleSidebar={toggleSidebar} />
       <CommandPalette />
-      <main className="mobile-nav-space min-h-[100dvh] md:pb-6 md:pl-[248px]">
+      <DirectCallOverlay />
+      <main className={`mobile-nav-space min-h-[100dvh] md:pb-6 ${collapsed ? 'md:pl-[72px]' : 'md:pl-[248px]'}`}>
         <WorkspaceBar />
         <Suspense fallback={<PagePending />}><Routes>
-          <Route path="/" element={user || loading ? <Navigate to="/explore" replace /> : <LandingPage />} />
+          <Route path="/" element={user || loading ? <DashboardPage /> : <LandingPage />} />
+          <Route path="/discover" element={<ExplorePage />} />
+          <Route path="/rooms" element={<ExplorePage />} />
+          <Route path="/rooms/create" element={<WaitForSession><GroupCreatePage /></WaitForSession>} />
+          <Route path="/rooms/:id" element={<GroupRoomPage />} />
+          <Route path="/rooms/:id/edit" element={<WaitForSession><RoomEditPage /></WaitForSession>} />
+          <Route path="/calls" element={<WaitForSession><CallsPage /></WaitForSession>} />
+          <Route path="/video" element={<WaitForSession><CallsPage video /></WaitForSession>} />
+          <Route path="/people" element={<WaitForSession><PeoplePage /></WaitForSession>} />
+          <Route path="/profile/:username" element={<WaitForSession><PublicProfile /></WaitForSession>} />
+          <Route path="/followers" element={<WaitForSession><PeoplePage type="followers" /></WaitForSession>} />
+          <Route path="/following" element={<WaitForSession><PeoplePage type="following" /></WaitForSession>} />
+          <Route path="/messages" element={<WaitForSession><MessagesPage /></WaitForSession>} />
+          <Route path="/messages/:id" element={<WaitForSession><MessagesPage /></WaitForSession>} />
+          <Route path="/news" element={<NewsPage />} />
+          <Route path="/news/:id" element={<NewsPage />} />
+          <Route path="/notifications" element={<WaitForSession><NotificationCenter /></WaitForSession>} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/appearance" element={<SettingsPage />} />
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/briefs" element={<div className="mx-auto max-w-6xl px-4 py-8"><BuilderBrief full /></div>} />
           <Route path="/auth" element={<AuthPage />} />

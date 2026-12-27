@@ -8,6 +8,11 @@ import {
   House,
   LogOut,
   Menu,
+  MessageCircle,
+  Radio,
+  Video,
+  PanelLeftClose,
+  PanelLeftOpen,
   Newspaper,
   Moon,
   Plus,
@@ -69,7 +74,7 @@ function ThemeButton({ isDark, toggleTheme, className = '' }) {
   );
 }
 
-export default function Navbar() {
+export default function Navbar({ collapsed = false, onToggleSidebar }) {
   const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const { canInstall, promptInstall } = useInstallPrompt();
@@ -127,13 +132,19 @@ export default function Navbar() {
     <>
       <div className="space-y-1">
         <p className="sidebar-label">Discover</p>
-        <NavItem to="/explore" end label="Explore" icon={Compass} onClick={closeDrawer} />
-        <NavItem to="/briefs" label="Builder Brief" icon={Newspaper} onClick={closeDrawer} />
+        <NavItem to="/" end label="Dashboard" icon={House} onClick={closeDrawer} />
+        <NavItem to="/discover" end label="Discover" icon={Compass} onClick={closeDrawer} />
+        <NavItem to="/rooms" label="Rooms" icon={Users} onClick={closeDrawer} />
+        <NavItem to="/news" label="News" icon={Newspaper} onClick={closeDrawer} />
       </div>
       {user && (
         <div className="mt-6 space-y-1">
           <p className="sidebar-label">Your space</p>
           <NavItem to="/groups/mine" label="My groups" icon={Users} onClick={closeDrawer} />
+          <NavItem to="/people" label="People" icon={Users} onClick={closeDrawer} />
+          <NavItem to="/messages" label="Messages" icon={MessageCircle} onClick={closeDrawer} />
+          <NavItem to="/calls" label="Voice calls" icon={Radio} onClick={closeDrawer} />
+          <NavItem to="/video" label="Video calls" icon={Video} onClick={closeDrawer} />
           <NavItem to="/articles" label="Articles" icon={BookOpen} onClick={closeDrawer} />
         </div>
       )}
@@ -147,6 +158,8 @@ export default function Navbar() {
         <p className="sidebar-label">Community</p>
         <NavItem to="/ai" label="AI Co-Pilot" icon={Sparkles} onClick={closeDrawer} />
         {user && <div className="px-1"><NotificationBell align="left" label="Notifications" /></div>}
+        {user && <NavItem to="/notifications" label="Notification center" icon={ShieldCheck} onClick={closeDrawer} />}
+        <NavItem to="/settings" label="Settings" icon={Settings2} onClick={closeDrawer} />
         {user?.role === 'admin' && <NavItem to="/admin" label="Admin tools" icon={ShieldCheck} onClick={closeDrawer} />}
       </div>
     </>
@@ -154,12 +167,18 @@ export default function Navbar() {
 
   return (
     <>
-      <aside className="desktop-sidebar fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-surface px-3.5 py-5 md:flex">
+      {collapsed && <aside className="desktop-sidebar fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col items-center gap-3 border-r border-line bg-surface py-5 md:flex">
+        <button onClick={onToggleSidebar} aria-label="Expand sidebar" className="workspace-icon"><PanelLeftOpen size={19} /></button>
+        {[[ '/', House, 'Dashboard'], ['/discover', Compass, 'Discover'], ['/rooms', Users, 'Rooms'], ['/news', Newspaper, 'News'], ...(user ? [['/messages', MessageCircle, 'Messages'], ['/profile', UserRound, 'Profile']] : [])].map(([path, Icon, label]) => <NavLink key={path} to={path} end={path === '/'} title={label} aria-label={label} className={({ isActive }) => `workspace-icon ${isActive ? 'text-accent' : ''}`}><Icon size={19} /></NavLink>)}
+        <button onClick={openCommandPalette} aria-label="Search" className="workspace-icon"><Search size={18} /></button>
+      </aside>}
+      {!collapsed && <aside className="desktop-sidebar fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-line bg-surface px-3.5 py-5 md:flex">
         <Link to={user ? '/explore' : '/'} className="mb-6 flex items-center gap-2.5 px-2.5 text-ink">
           <BrandMark />
           <span className="text-[18px] font-bold tracking-[-0.045em]">VibeClub</span>
           <span className="ml-auto rounded-md border border-line px-1.5 py-0.5 font-mono text-[9px] text-subtle">BETA</span>
         </Link>
+        <button onClick={onToggleSidebar} aria-label="Collapse sidebar" className="mb-3 inline-flex items-center gap-2 self-end rounded-lg px-2 py-1 text-xs text-muted hover:bg-canvas"><PanelLeftClose size={15} />Collapse</button>
 
         <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto">
           {navGroups}
@@ -203,7 +222,7 @@ export default function Navbar() {
             </Link>
           )}
         </div>
-      </aside>
+      </aside>}
 
       <header className="mobile-header sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur-xl md:hidden">
         <div className="flex h-[54px] items-center justify-between px-4">

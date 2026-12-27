@@ -177,6 +177,17 @@ router.post('/', requireAuth, async (req, res, next) => {
     }
 
     const videoRoomId = crypto.randomBytes(6).toString('hex');
+    const appearance = {};
+    if (req.body.roomTheme && ['violet', 'ocean', 'sunset', 'forest'].includes(req.body.roomTheme)) appearance.roomTheme = req.body.roomTheme;
+    for (const [field, version] of [['roomCover', 'roomCoverVersion'], ['roomLogo', 'roomLogoVersion']]) {
+      const value = req.body[field];
+      if (!value) continue;
+      if (typeof value !== 'string' || value.length > 400000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) {
+        return res.status(400).json({ error: 'Invalid room image.' });
+      }
+      appearance[field] = value;
+      appearance[version] = String(Date.now());
+    }
     const group = await Group.create({
       title,
       description,
@@ -186,6 +197,7 @@ router.post('/', requireAuth, async (req, res, next) => {
       isOpen,
       creatorId: req.user._id,
       videoRoomId,
+      ...appearance,
     });
 
     await Membership.create({

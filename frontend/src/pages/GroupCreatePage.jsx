@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import GroupCard from '../components/GroupCard';
+import { prepareProfileImage } from '../lib/profileMedia';
 
 const INITIAL_FORM = {
   title: '',
@@ -20,9 +21,13 @@ export default function GroupCreatePage() {
   const [form, setForm] = useState(INITIAL_FORM);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [appearance, setAppearance] = useState({ roomTheme: 'violet' });
+  const [preparing, setPreparing] = useState(false);
 
   const previewGroup = useMemo(() => ({
     ...form,
+    ...appearance,
+    roomCoverPreview: appearance.roomCover,
     title: form.title || 'Your group title',
     description: form.requiredRoles
       ? `Looking for: ${form.requiredRoles}\n${form.description}`
@@ -32,12 +37,23 @@ export default function GroupCreatePage() {
     memberPreviews: user ? [user] : [],
     maxMembers: Number(form.maxMembers) || 8,
     isOpen: true,
-  }), [form, user]);
+  }), [form, user, appearance]);
 
   if (!user) return <Navigate to="/auth" replace />;
 
   function updateField(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  async function uploadArt(event, field) {
+    const file = event.target.files?.[0]; event.target.value = '';
+    if (!file) return;
+    setPreparing(true);
+    try {
+      const image = await prepareProfileImage(file, field === 'roomLogo' ? 'avatar' : 'cover');
+      setAppearance((current) => ({ ...current, [field]: image }));
+      setError('');
+    } catch (e) { setError(e.message); } finally { setPreparing(false); }
   }
 
   async function handleSubmit(event) {
@@ -61,6 +77,7 @@ export default function GroupCreatePage() {
           vibeTag: form.vibeTag,
           stage: form.stage,
           maxMembers: Number(form.maxMembers) || 8,
+          ...appearance,
         },
       });
       navigate(`/groups/${data.group._id}`);
@@ -94,7 +111,7 @@ export default function GroupCreatePage() {
               <label className="block">
                 <span className="mb-1.5 block text-sm font-semibold text-ink">Vibe</span>
                 <select value={form.vibeTag} onChange={(event) => updateField('vibeTag', event.target.value)} className="w-full rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-ink outline-none focus:border-accent">
-                  {['Startup Hustle', 'Website Selling', 'Tech Builders', 'Design & Growth', 'Chill Brainstorm'].map((vibe) => <option key={vibe}>{vibe}</option>)}
+                  {['Startup Hustle', 'Website Selling', 'Tech Builders', 'Design & Growth', 'Chill Brainstorm', 'Technology', 'Artificial Intelligence', 'Gaming', 'Music', 'Education', 'Study Groups', 'Startups', 'Design', 'Entertainment', 'Science', 'General Discussion'].map((vibe) => <option key={vibe}>{vibe}</option>)}
                 </select>
               </label>
               <label className="block">
@@ -104,6 +121,12 @@ export default function GroupCreatePage() {
                 </select>
               </label>
             </div>
+            <fieldset className="space-y-3 rounded-xl border border-line p-4">
+              <legend className="px-1 text-sm font-semibold text-ink">Room appearance</legend>
+              <div className="flex gap-3">{['violet', 'ocean', 'sunset', 'forest'].map((theme) => <button key={theme} type="button" aria-label={theme} aria-pressed={appearance.roomTheme === theme} onClick={() => setAppearance((a) => ({ ...a, roomTheme: theme }))} className={`cover-swatch profile-cover-${theme} ${appearance.roomTheme === theme ? 'selected' : ''}`} />)}</div>
+              {['roomCover', 'roomLogo'].map((field) => <label key={field} className="profile-upload mr-2">{field === 'roomCover' ? 'Upload cover' : 'Upload logo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={preparing} onChange={(e) => uploadArt(e, field)} /></label>)}
+              {appearance.roomLogo && <img src={appearance.roomLogo} alt="Room logo preview" className="h-12 w-12 rounded-xl object-cover" />}
+            </fieldset>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className="mb-1.5 block text-sm font-semibold text-ink">Roles you need</span>
@@ -118,7 +141,7 @@ export default function GroupCreatePage() {
               </label>
             </div>
             {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-            <button disabled={saving} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60">
+            <button disabled={saving || preparing} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60">
               <Users size={17} strokeWidth={1.75} />{saving ? 'Creating group…' : 'Create group'}<ArrowRight size={17} strokeWidth={1.75} />
             </button>
           </form>

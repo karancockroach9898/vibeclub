@@ -4,6 +4,7 @@ const router = express.Router();
 const feeds = [
   { category: 'Business', source: 'BBC News', url: 'https://feeds.bbci.co.uk/news/business/rss.xml' },
   { category: 'Technology', source: 'BBC News', url: 'https://feeds.bbci.co.uk/news/technology/rss.xml' },
+  { category: 'Science', source: 'BBC News', url: 'https://feeds.bbci.co.uk/news/science_and_environment/rss.xml' },
 ];
 let cache = { time: 0, items: [] };
 let pending;
@@ -41,7 +42,12 @@ async function load() {
         })).filter((item) => /^https?:\/\//i.test(item.url || ''));
       })(),
     ]);
-    const items = results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
+    const unique = new Map();
+    for (const item of results.flatMap((result) => result.status === 'fulfilled' ? result.value : [])) {
+      const key = item.title.toLowerCase().replace(/\s+/g, ' ').trim();
+      if (!unique.has(key)) unique.set(key, item);
+    }
+    const items = [...unique.values()].sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
     if (items.length) cache = { time: Date.now(), items };
     return items.length ? items : cache.items;
   })();

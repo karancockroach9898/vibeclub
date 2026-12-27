@@ -16,7 +16,7 @@ export default function GroupArtwork({ group, className = '' }) {
   const themeIndex = { violet: 0, forest: 1, sunset: 2, ocean: 3 };
   const index = themeIndex[group?.roomTheme] ?? getArtworkIndex(group);
   const palette = PALETTES[index];
-  const cover = roomArtUrl(group, 'cover');
+  const cover = group?.roomCoverPreview || roomArtUrl(group, 'cover');
   if (cover) return <div aria-hidden="true" className={`group-artwork relative overflow-hidden ${className}`}><img src={cover} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /></div>;
 
   return (
