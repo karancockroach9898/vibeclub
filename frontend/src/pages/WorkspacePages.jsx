@@ -6,7 +6,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../components/Toast';
 import { apiFetch, invalidateCache } from '../lib/api';
 import { relativeTime, safeJsonParse } from '../utils/format';
-import { Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Skeleton } from '../components/ui';
+import { Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Skeleton, Tabs } from '../components/ui';
 
 const topics = {
   'Artificial Intelligence': /\b(ai|artificial intelligence|chatgpt|machine learning)\b/i,

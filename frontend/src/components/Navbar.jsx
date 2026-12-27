@@ -4,6 +4,7 @@ import {
   BookOpen,
   ChevronDown,
   Download,
+  House,
   LogOut,
   Menu,
   Moon,
