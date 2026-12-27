@@ -4,7 +4,7 @@ import { Bookmark, BookOpen, Compass, Download, Grid3X3, LogOut, MapPin, Pencil,
 import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import { apiFetch } from '../lib/api';
-import { Skeleton } from '../components/ui';
+import { Button, Skeleton } from '../components/ui';
 import { useToast } from '../components/Toast';
 import GroupArtwork from '../components/GroupArtwork';
 import GroupCard from '../components/GroupCard';
@@ -211,10 +211,13 @@ export default function ProfilePage() {
               <Avatar user={{ ...user, ...form }} size="xl" showOnline showRing />
             </div>
             <div className="mb-1 flex flex-wrap justify-end gap-2">
-            <button type="button" onClick={() => downloadBuilderCard({ ...user, ...form }).catch(() => showToast('Could not download the card.'))} className="profile-upload"><Download size={15} /> <span className="hidden sm:inline">Download card</span><span className="sr-only sm:hidden">Download card</span></button>
-            <button type="button" onClick={() => { editSnapshot.current = form; setEditing(true); }} className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover">
-              <Pencil size={15} strokeWidth={1.75} />Edit profile
-            </button>
+            <Button variant="secondary" size="sm" leftIcon={<Download size={15} />} onClick={() => downloadBuilderCard({ ...user, ...form }).catch(() => showToast('Could not download the card.'))}>
+              <span className="hidden sm:inline">Download card</span>
+              <span className="sr-only sm:hidden">Download card</span>
+            </Button>
+            <Button size="sm" leftIcon={<Pencil size={15} strokeWidth={1.75} />} onClick={() => { editSnapshot.current = form; setEditing(true); }}>
+              Edit profile
+            </Button>
             </div>
           </div>
           <div className="mt-4">
@@ -244,7 +247,7 @@ export default function ProfilePage() {
           </div>
           <div className="mt-3 flex items-center gap-4">
             {user.role === 'admin' && <Link to="/admin" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-accent"><ShieldCheck size={15} />Admin tools</Link>}
-            <button onClick={handleLogout} className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-red-500"><LogOut size={15} />Log out</button>
+            <button onClick={handleLogout} className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-danger"><LogOut size={15} />Log out</button>
           </div>
         </div>
       </header>
@@ -262,7 +265,7 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      {error && !editing && <p role="alert" className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+      {error && !editing && <p role="alert" className="mt-4 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
       {editing && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) cancelEdit(); }}>
@@ -311,11 +314,11 @@ export default function ProfilePage() {
           </label>
           <label className="text-sm font-medium text-ink">
             Portfolio link
-            <input type="url" maxLength={300} value={form.portfolioUrl} onChange={(e) => updateField('portfolioUrl', e.target.value)} placeholder="https://your-portfolio.com" className="profile-field" />
+            <input type="url" maxLength={300} value={form.portfolioUrl} onChange={(e) => updateField('portfolioUrl', e.target.value)} placeholder="https://your-portfolio.com" className="control-field" />
           </label>
           <label className="text-sm font-medium text-ink">
             Open to collaboration
-            <input maxLength={120} value={form.collaboration} onChange={(e) => updateField('collaboration', e.target.value)} placeholder="e.g. Design partnerships" className="profile-field" />
+            <input maxLength={120} value={form.collaboration} onChange={(e) => updateField('collaboration', e.target.value)} placeholder="e.g. Design partnerships" className="control-field" />
           </label>
         </div>
 
@@ -336,7 +339,7 @@ export default function ProfilePage() {
           </div>
         </fieldset>
 
-        {error && <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
         <div className="mt-5 flex justify-end">
           <button type="submit" disabled={saving || preparingPhoto} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
             {saving ? 'Saving...' : 'Save profile'}

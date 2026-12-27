@@ -156,7 +156,7 @@ export default function NotificationBell({ align = 'right', label = '' }) {
         <Bell size={21} strokeWidth={1.8} aria-hidden="true" />
         {label && <span className="flex-1 text-left text-sm">{label}</span>}
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-red-600 px-1 text-[10px] font-bold leading-[18px] text-white">
+          <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-danger px-1 text-[10px] font-bold leading-[18px] text-accent-ink">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -175,7 +175,7 @@ export default function NotificationBell({ align = 'right', label = '' }) {
               </button>
             </div>
           </div>
-          {error && <div role="alert" className="flex items-center justify-between gap-2 px-4 py-2 text-xs text-red-600 dark:text-red-400"><span>{error}</span><button type="button" onClick={retryLoad} className="shrink-0 font-semibold underline underline-offset-2">Retry</button></div>}
+          {error && <div role="alert" className="flex items-center justify-between gap-2 px-4 py-2 text-xs text-danger"><span>{error}</span><button type="button" onClick={retryLoad} className="shrink-0 font-semibold underline underline-offset-2">Retry</button></div>}
           <div className="max-h-80 overflow-y-auto">
             {loading ? (
               <div className="space-y-2 p-4"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>

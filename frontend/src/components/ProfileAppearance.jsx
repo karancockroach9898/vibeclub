@@ -2,6 +2,7 @@ import { ImagePlus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { prepareProfileImage, profileMediaUrl } from '../lib/profileMedia';
 import Avatar from './Avatar';
+import { Button } from './ui';
 
 export const COVER_STYLES = ['violet', 'ocean', 'sunset', 'forest'];
 const STICKERS = ['🚀', '✨', '🔥', '🎨', '💻', '🌱', '⚡', '🛠️', '🎯', '🌈', '🪐', '💡'];
@@ -38,8 +39,8 @@ export default function ProfileAppearance({ user, onChange, onBusyChange }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-ink">Profile photo</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <label className="profile-upload"><ImagePlus size={15} />{busy === 'avatar' ? 'Preparing…' : 'Upload photo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={Boolean(busy)} onChange={(e) => selectPhoto(e, 'avatar')} /></label>
-            {profileMediaUrl(user, 'avatar') && <button type="button" className="profile-remove" onClick={() => onChange('avatarPhoto', '')} aria-label="Remove profile photo"><Trash2 size={15} /></button>}
+            <label className="upload-control"><ImagePlus size={15} />{busy === 'avatar' ? 'Preparing…' : 'Upload photo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={Boolean(busy)} onChange={(e) => selectPhoto(e, 'avatar')} /></label>
+            {profileMediaUrl(user, 'avatar') && <Button variant="ghost" size="icon" onClick={() => onChange('avatarPhoto', '')} aria-label="Remove profile photo" leftIcon={<Trash2 size={15} />} />}
           </div>
         </div>
       </div>
@@ -47,8 +48,8 @@ export default function ProfileAppearance({ user, onChange, onBusyChange }) {
         <p className="mb-2 text-sm font-semibold text-ink">Cover image</p>
         <ProfileCover user={user} className="h-20 rounded-xl" />
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <label className="profile-upload"><ImagePlus size={15} />{busy === 'cover' ? 'Preparing…' : 'Upload cover'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={Boolean(busy)} onChange={(e) => selectPhoto(e, 'cover')} /></label>
-          {profileMediaUrl(user, 'cover') && <button type="button" className="profile-remove" onClick={() => onChange('coverPhoto', '')} aria-label="Remove cover"><Trash2 size={15} /></button>}
+          <label className="upload-control"><ImagePlus size={15} />{busy === 'cover' ? 'Preparing…' : 'Upload cover'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={Boolean(busy)} onChange={(e) => selectPhoto(e, 'cover')} /></label>
+          {profileMediaUrl(user, 'cover') && <Button variant="ghost" size="icon" onClick={() => onChange('coverPhoto', '')} aria-label="Remove cover" leftIcon={<Trash2 size={15} />} />}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {COVER_STYLES.map((style) => <button key={style} type="button" aria-pressed={user.coverStyle === style} onClick={() => { onChange('coverStyle', style); onChange('coverPhoto', ''); }} className={`cover-swatch profile-cover-${style} ${user.coverStyle === style ? 'selected' : ''}`} aria-label={`${style} cover`} />)}
@@ -60,7 +61,7 @@ export default function ProfileAppearance({ user, onChange, onBusyChange }) {
           {['', ...STICKERS].map((sticker) => <button key={sticker || 'none'} type="button" aria-label={sticker ? `Select ${sticker} sticker` : 'No sticker'} aria-pressed={(user.profileSticker || '') === sticker} onClick={() => onChange('profileSticker', sticker)} className={`sticker-option ${(user.profileSticker || '') === sticker ? 'selected' : ''}`}>{sticker || 'None'}</button>)}
         </div>
       </div>
-      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </fieldset>
   );
 }

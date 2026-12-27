@@ -218,7 +218,7 @@ export default function CommandPalette() {
         </div>
         <div className="max-h-[55vh] overflow-y-auto p-2">
           {loading && <div className="space-y-2 px-3 py-4"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>}
-          {error && <p className="px-3 py-3 text-xs text-red-500">{error}</p>}
+          {error && <p className="px-3 py-3 text-xs text-danger">{error}</p>}
           {!loading && items.map((item, index) => (
             <button
               key={`${item.kind}-${item.path}-${item.label}`}

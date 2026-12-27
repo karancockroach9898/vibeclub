@@ -124,7 +124,7 @@ export default function GroupCreatePage() {
             <fieldset className="space-y-3 rounded-xl border border-line p-4">
               <legend className="px-1 text-sm font-semibold text-ink">Room appearance</legend>
               <div className="flex gap-3">{['violet', 'ocean', 'sunset', 'forest'].map((theme) => <button key={theme} type="button" aria-label={theme} aria-pressed={appearance.roomTheme === theme} onClick={() => setAppearance((a) => ({ ...a, roomTheme: theme }))} className={`cover-swatch profile-cover-${theme} ${appearance.roomTheme === theme ? 'selected' : ''}`} />)}</div>
-              {['roomCover', 'roomLogo'].map((field) => <label key={field} className="profile-upload mr-2">{field === 'roomCover' ? 'Upload cover' : 'Upload logo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={preparing} onChange={(e) => uploadArt(e, field)} /></label>)}
+              {['roomCover', 'roomLogo'].map((field) => <label key={field} className="upload-control mr-2">{field === 'roomCover' ? 'Upload cover' : 'Upload logo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={preparing} onChange={(e) => uploadArt(e, field)} /></label>)}
               {appearance.roomLogo && <img src={appearance.roomLogo} alt="Room logo preview" className="h-12 w-12 rounded-xl object-cover" />}
             </fieldset>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -140,7 +140,7 @@ export default function GroupCreatePage() {
                 </select>
               </label>
             </div>
-            {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+            {error && <p role="alert" className="rounded-xl border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
             <button disabled={saving || preparing} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60">
               <Users size={17} strokeWidth={1.75} />{saving ? 'Creating group…' : 'Create group'}<ArrowRight size={17} strokeWidth={1.75} />
             </button>

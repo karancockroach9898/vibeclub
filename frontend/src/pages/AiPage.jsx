@@ -225,7 +225,7 @@ export default function AiPage() {
         </form>
 
         {error && (
-          <div className="mt-4 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-300">
+          <div className="mt-4 rounded-lg border border-warning/35 bg-warning/12 px-3 py-2 text-sm text-warning">
             {error}
           </div>
         )}

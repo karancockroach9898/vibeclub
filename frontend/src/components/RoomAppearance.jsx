@@ -38,10 +38,10 @@ export default function RoomAppearance({ group, onClose, onSaved }) {
         </div>
         {['roomCover', 'roomLogo'].map((kind) => <div key={kind} className="flex flex-wrap items-center gap-2">
           {images[kind] && <img src={images[kind]} alt="Preview" className="h-12 w-16 rounded-lg object-cover" />}
-          <label className="profile-upload"><ImagePlus size={15} />{kind === 'roomCover' ? 'Upload cover' : 'Upload logo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => upload(e, kind)} /></label>
+          <label className="upload-control"><ImagePlus size={15} />{kind === 'roomCover' ? 'Upload cover' : 'Upload logo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => upload(e, kind)} /></label>
           <button type="button" className="text-xs text-muted" onClick={() => setImages((current) => ({ ...current, [kind]: '' }))}>Use default</button>
         </div>)}
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <button disabled={busy} onClick={save} className="w-full rounded-xl bg-accent px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{busy ? 'Working…' : 'Save appearance'}</button>
       </section>
     </div>

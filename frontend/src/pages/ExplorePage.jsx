@@ -151,7 +151,7 @@ export default function ExplorePage({ mineOnly = false }) {
       <DiscoveryHero mineOnly={mineOnly} />
       {!mineOnly && <BuilderBrief />}
 
-      {actionError && <p role="alert" className="mb-4 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-700 dark:text-red-300">{actionError}</p>}
+      {actionError && <p role="alert" className="mb-4 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">{actionError}</p>}
 
       <section id="room-discovery" aria-label="Search and filter groups" className="discovery-filters mb-8 rounded-2xl border border-line bg-surface p-3 shadow-card sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -193,7 +193,7 @@ export default function ExplorePage({ mineOnly = false }) {
       </section>
 
       {error && visibleGroups.length > 0 && (
-        <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+        <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">
           <span>{error} Showing the last loaded results.</span>
           <button type="button" onClick={() => fetchGroups(false)} className="font-semibold underline underline-offset-2">Retry</button>
         </div>

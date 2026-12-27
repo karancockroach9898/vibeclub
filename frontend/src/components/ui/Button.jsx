@@ -8,7 +8,7 @@ const VARIANTS = {
   secondary: 'border border-line bg-surface text-ink hover:border-accent hover:text-accent',
   ghost: 'text-muted hover:bg-canvas hover:text-ink',
   subtle: 'bg-accent-soft text-accent hover:bg-accent-soft/75',
-  danger: 'bg-danger text-white hover:bg-danger-hover',
+  danger: 'bg-danger-strong text-white hover:bg-danger-strong-hover',
   'danger-outline': 'border border-danger/40 text-danger hover:bg-danger-soft',
 };
 

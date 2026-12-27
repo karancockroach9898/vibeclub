@@ -218,7 +218,7 @@ export default function AdminPage() {
       </div>
 
       {error && (
-        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-danger">
           {error}
           <button type="button" onClick={() => { loadTab(false); loadOverview(); }} className="font-semibold underline underline-offset-2">Try again</button>
         </div>
@@ -259,8 +259,8 @@ export default function AdminPage() {
                         <span
                           className={`rounded px-2 py-0.5 font-medium ${
                             r.status === 'open'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-warning/15 text-warning'
+                              : 'bg-success/12 text-success'
                           }`}
                         >
                           {r.status}
@@ -286,7 +286,7 @@ export default function AdminPage() {
                       {r.targetPreview !== '[deleted]' && (
                         <button
                           onClick={() => requestDeleteTarget(r.targetType, r.targetId, r.targetPreview)}
-                          className="rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
+                          className="rounded-md bg-danger-strong px-2.5 py-1 text-xs font-medium text-white hover:bg-danger-strong-hover"
                         >
                           Delete {r.targetType}
                         </button>
@@ -332,8 +332,8 @@ export default function AdminPage() {
                           <span
                             className={`rounded px-2 py-0.5 text-xs font-medium ${
                               u.isBanned
-                                ? 'bg-red-100 text-red-700'
-                                : 'bg-emerald-50 text-emerald-700'
+                                ? 'bg-danger-soft text-danger'
+                                : 'bg-success/12 text-success'
                             }`}
                           >
                             {u.isBanned ? 'Banned' : 'Active'}
@@ -346,7 +346,7 @@ export default function AdminPage() {
                               className={`rounded-md px-2.5 py-1 text-xs font-medium ${
                                 u.isBanned
                                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                                  : 'bg-red-600 text-white hover:bg-red-700'
+                                  : 'bg-danger-strong text-white hover:bg-danger-strong-hover'
                               }`}
                             >
                               {u.isBanned ? 'Unban' : 'Ban'}
@@ -382,7 +382,7 @@ export default function AdminPage() {
                   </div>
                   <button
                     onClick={() => requestDeleteTarget('group', g._id, g.title)}
-                    className="shrink-0 rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
+                    className="shrink-0 rounded-md bg-danger-strong px-2.5 py-1 text-xs font-medium text-white hover:bg-danger-strong-hover"
                   >
                     Delete
                   </button>
@@ -411,7 +411,7 @@ export default function AdminPage() {
                   </div>
                   <button
                     onClick={() => requestDeleteTarget('article', a._id, a.title)}
-                    className="shrink-0 rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
+                    className="shrink-0 rounded-md bg-danger-strong px-2.5 py-1 text-xs font-medium text-white hover:bg-danger-strong-hover"
                   >
                     Delete
                   </button>
@@ -443,7 +443,7 @@ export default function AdminPage() {
                   </div>
                   <button
                     onClick={() => requestDeleteTarget('message', m._id, m.text)}
-                    className="shrink-0 rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
+                    className="shrink-0 rounded-md bg-danger-strong px-2.5 py-1 text-xs font-medium text-white hover:bg-danger-strong-hover"
                   >
                     Delete
                   </button>

@@ -123,7 +123,7 @@ export default function AuthPage() {
             </div>
 
             {(bannedMessage || error) && (
-              <div role="alert" className="mt-5 rounded-xl border border-red-500/20 bg-red-500/5 px-3.5 py-3 text-sm text-red-700 dark:text-red-300">
+              <div role="alert" className="mt-5 rounded-xl border border-danger/40 bg-danger-soft px-3.5 py-3 text-sm text-danger">
                 {error || bannedMessage}
               </div>
             )}

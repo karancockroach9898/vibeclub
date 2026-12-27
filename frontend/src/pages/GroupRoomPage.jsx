@@ -827,7 +827,7 @@ export default function GroupRoomPage() {
   if (!group) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <p className="text-sm text-red-600">{error || 'Group not found.'}</p>
+        <p className="text-sm text-danger">{error || 'Group not found.'}</p>
         <Link to="/explore" className="mt-3 inline-block text-sm text-accent hover:underline">
           Back to Explore
         </Link>
@@ -859,14 +859,14 @@ export default function GroupRoomPage() {
               <div className="flex flex-wrap items-center gap-2.5">
                 {roomArtUrl(group, 'logo') && <img src={roomArtUrl(group, 'logo')} alt="Room logo" className="h-11 w-11 rounded-xl object-cover" />}
                 <h1 className="break-words text-[26px] font-bold leading-tight tracking-[-0.045em] text-ink sm:text-3xl">{group.title}</h1>
-                <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${group.isOpen && !full ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-canvas text-muted'}`}>
+                <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[10px] font-semibold ${group.isOpen && !full ? 'bg-success/12 text-success' : 'bg-canvas text-muted'}`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${group.isOpen && !full ? 'bg-active' : 'bg-subtle'}`} />{full ? 'Full' : group.isOpen ? 'Open' : 'Closed'}
                 </span>
               </div>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{group.description}</p>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1">
-            {group.isCreator && <Link to={'/rooms/' + id + '/edit'} className="profile-upload">Edit room</Link>}
+            {group.isCreator && <Link to={'/rooms/' + id + '/edit'} className="upload-control">Edit room</Link>}
             {group.isCreator && <button type="button" onClick={() => setAppearanceOpen(true)} title="Customize room" aria-label="Customize room" className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-canvas hover:text-accent"><Palette size={18} /></button>}
             {user && (
               <button type="button" onClick={handleToggleSaved} aria-label={isSaved ? 'Remove group from saved' : 'Save group'} title={isSaved ? 'Remove from saved' : 'Save group'} aria-pressed={isSaved} className={`inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-canvas ${isSaved ? 'text-accent' : 'text-muted hover:text-ink'}`}>
@@ -879,12 +879,12 @@ export default function GroupRoomPage() {
                 <div className="absolute right-0 top-11 z-20 w-56 rounded-2xl border border-line bg-surface p-2 shadow-lg">
                   <button onClick={copyGroupLink} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-ink hover:bg-canvas">{copied ? <Check size={17} /> : <Copy size={17} />}{copied ? 'Copied!' : 'Copy Group Link'}</button>
                   <a href={`https://wa.me/?text=${encodeURIComponent(`Join ${group.title} on VibeClub: ${window.location.origin}/groups/${id}`)}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-ink hover:bg-canvas"><Share2 size={17} />Share on WhatsApp</a>
-                  {shareError && <p className="px-3 py-1 text-xs text-red-600">{shareError}</p>}
+                  {shareError && <p className="px-3 py-1 text-xs text-danger">{shareError}</p>}
                 </div>
               )}
             </div>
             {group.isCreator && <button onClick={handleToggleOpen} className="rounded-xl border border-line px-3 py-2.5 text-xs font-semibold text-ink transition-colors hover:bg-canvas">{group.isOpen ? 'Close room' : 'Reopen room'}</button>}
-            {user && <button onClick={() => setReportTarget({ type: 'group', id: group._id, label: group.title })} aria-label="Report group" title="Report group" className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-canvas hover:text-red-500"><Flag size={16} strokeWidth={1.75} /></button>}
+            {user && <button onClick={() => setReportTarget({ type: 'group', id: group._id, label: group.title })} aria-label="Report group" title="Report group" className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-canvas hover:text-danger"><Flag size={16} strokeWidth={1.75} /></button>}
             </div>
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
@@ -904,7 +904,7 @@ export default function GroupRoomPage() {
             </div>
           </div>
         </div>
-        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-3 text-sm text-danger">{error}</p>}
       </div>
 
       {!isAccepted ? (
@@ -923,7 +923,7 @@ export default function GroupRoomPage() {
                 Sign in to continue
               </Link>
             ) : group.myStatus === 'pending' ? (
-              <span className="inline-block rounded-xl bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-700">
+              <span className="inline-block rounded-xl bg-warning/12 px-4 py-2.5 text-sm font-medium text-warning">
                 Join request pending creator approval
               </span>
             ) : group.isOpen && !full ? (
@@ -994,7 +994,7 @@ export default function GroupRoomPage() {
               <div className="flex h-[calc(100dvh-19rem)] min-h-[390px] flex-col lg:h-[560px]">
                 <div className="flex-1 space-y-3 overflow-y-auto p-4">
                   {messages.length === 0 ? (
-                    <p className="text-center text-sm text-slate-400">
+                    <p className="text-center text-sm text-muted">
                       No messages yet. Say hi to the squad!
                     </p>
                   ) : (
@@ -1058,7 +1058,7 @@ export default function GroupRoomPage() {
                   </div>
                 )}
                 {chatError && (
-                  <div className="border-t border-red-100 bg-red-50 px-4 py-1.5 text-xs text-red-600">
+                  <div className="border-t border-danger/30 bg-danger-soft px-4 py-1.5 text-xs text-danger">
                     {chatError}
                   </div>
                 )}
@@ -1134,7 +1134,7 @@ export default function GroupRoomPage() {
             {activeTab === 'requests' && group.isCreator && (
               <div className="space-y-3 p-4">
                 {requests.length === 0 ? (
-                  <p className="text-sm text-slate-500">No pending join requests.</p>
+                  <p className="text-sm text-muted">No pending join requests.</p>
                 ) : (
                   requests.map((reqItem) => (
                     <div key={reqItem._id} className="rounded-2xl border border-line bg-surface p-4 shadow-card">

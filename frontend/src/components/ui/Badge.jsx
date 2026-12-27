@@ -3,8 +3,8 @@ import cx from './cx';
 const TONES = {
   accent: 'bg-accent-soft text-accent',
   neutral: 'bg-canvas text-muted border border-line',
-  success: 'bg-emerald-500/12 text-success',
-  warning: 'bg-amber-500/14 text-warning',
+  success: 'bg-success/12 text-success',
+  warning: 'bg-warning/15 text-warning',
   danger: 'bg-danger-soft text-danger',
 };
 

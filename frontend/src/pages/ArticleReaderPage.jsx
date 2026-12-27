@@ -252,7 +252,7 @@ export default function ArticleReaderPage() {
                     <span className="truncate text-sm font-semibold text-ink">{comment.authorId?.name || 'Builder'}</span>
                     <span className="text-[11px] text-muted">{relativeTime(comment.createdAt)}</span>
                     {canDelete && (
-                      <button type="button" onClick={() => setDeleteTarget(comment)} aria-label="Delete comment" className="ml-auto rounded-full p-1.5 text-muted hover:bg-canvas hover:text-red-600">
+                      <button type="button" onClick={() => setDeleteTarget(comment)} aria-label="Delete comment" className="ml-auto rounded-full p-1.5 text-muted hover:bg-canvas hover:text-danger">
                         <Trash2 size={14} />
                       </button>
                     )}

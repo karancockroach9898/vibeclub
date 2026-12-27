@@ -248,7 +248,7 @@ export default function ArticlesPage() {
       </div>
 
       {error && (
-        <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div role="alert" className="mt-4 rounded-lg border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-danger">
           {error}
         </div>
       )}
@@ -317,7 +317,7 @@ export default function ArticlesPage() {
                           })
                         }
                         aria-label="Report Moment"
-                        className="rounded-full p-2 text-muted hover:bg-canvas hover:text-red-600"
+                        className="rounded-full p-2 text-muted hover:bg-canvas hover:text-danger"
                       >
                         <Flag size={16} />
                       </button>
@@ -326,7 +326,7 @@ export default function ArticlesPage() {
                       <button
                         onClick={() => setConfirmTarget({ type: 'article', articleId: article._id, label: article.title })}
                         aria-label="Delete Moment"
-                        className="rounded-full p-2 text-muted hover:bg-canvas hover:text-red-600"
+                        className="rounded-full p-2 text-muted hover:bg-canvas hover:text-danger"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -397,7 +397,7 @@ export default function ArticlesPage() {
                                 <span className="text-xs font-semibold text-ink">{comment.authorId?.name || 'Builder'}</span>
                                 {comment.authorId?.roleBadge && <span className="text-[10px] text-muted">{comment.authorId.roleBadge}</span>}
                                 {canRemove && (
-                                  <button aria-label="Delete comment" onClick={() => setConfirmTarget({ type: 'comment', articleId: article._id, commentId: comment._id })} className="ml-auto text-muted hover:text-red-600"><Trash2 size={14} /></button>
+                                  <button aria-label="Delete comment" onClick={() => setConfirmTarget({ type: 'comment', articleId: article._id, commentId: comment._id })} className="ml-auto text-muted hover:text-danger"><Trash2 size={14} /></button>
                                 )}
                               </div>
                               <p className="mt-0.5 whitespace-pre-wrap text-sm text-ink">{comment.text}</p>

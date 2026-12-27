@@ -58,7 +58,7 @@ export default function ArticleCreatePage() {
           <span className="sr-only">Article content</span>
           <textarea required maxLength={10000} rows={15} value={form.content} onChange={(event) => setForm((current) => ({ ...current, content: event.target.value }))} placeholder="Start with the context. What did you try, what happened, and what would you tell another builder?" className="w-full resize-y rounded-xl border border-line bg-canvas px-4 py-4 text-base leading-7 text-ink outline-none placeholder:text-muted focus:border-accent" />
         </label>
-        {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        {error && <p role="alert" className="mt-4 rounded-xl border border-danger/40 bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-muted">{form.content.length}/10,000 characters</p>
           <button disabled={saving} className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60">
