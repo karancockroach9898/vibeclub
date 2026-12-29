@@ -1,300 +1,221 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import {
-  ChevronDown,
-  Compass,
-  Download,
-  House,
-  LogOut,
-  Menu,
-  MessageCircle,
-  Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Plus,
-  Search,
-  Settings2,
-  Sun,
-  UserRound,
-  X,
-} from 'lucide-react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
 import useUnreadDirectCount from '../hooks/useUnreadDirectCount';
-import { COLLAPSED_NAV, visibleNavGroups } from '../lib/navigation';
+import { PRIMARY_NAV, pageTitle, primaryActionFor } from '../lib/navigation';
 import { prefetchRoute } from '../lib/routePrefetch';
-import { MobileInstallBanner, useInstallPrompt } from './InstallPrompt';
+import { MobileInstallBanner } from './InstallPrompt';
 import Avatar from './Avatar';
 import NotificationBell from './NotificationBell';
-import { Button } from './ui';
 import BrandMark from './BrandMark';
 
-function NavItem({ to, label, icon: Icon, onClick, end = false, unread = 0 }) {
+const openCommandPalette = () => window.dispatchEvent(new Event('vibeclub:command-open'));
+
+function NavItem({ item, collapsed = false, onClick }) {
+  const Icon = item.icon;
   return (
     <NavLink
-      to={to}
-      end={end}
+      to={item.to}
+      end={item.end}
+      title={collapsed ? item.label : undefined}
+      aria-label={item.label}
       onClick={onClick}
-      onMouseEnter={() => prefetchRoute(to)}
-      onFocus={() => prefetchRoute(to)}
-      className={({ isActive }) => `nav-entry flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition-colors ${isActive ? 'is-active bg-accent-soft font-semibold text-accent' : 'text-muted hover:bg-canvas hover:text-ink'}`}
+      onMouseEnter={() => prefetchRoute(item.to)}
+      onFocus={() => prefetchRoute(item.to)}
+      className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] transition-colors active:scale-[0.98] ${collapsed ? 'justify-center' : ''} ${isActive ? 'bg-accent-soft font-bold text-accent' : 'font-medium text-muted hover:bg-canvas hover:text-ink'}`}
     >
-      <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-      <span className="flex-1 truncate">{label}</span>
-      {unread > 0 && <span className="unread-badge" aria-label={`${unread} unread messages`}>{unread > 99 ? '99+' : unread}</span>}
+      <Icon size={19} strokeWidth={1.9} aria-hidden="true" className="shrink-0" />
+      {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
     </NavLink>
   );
 }
 
-function ThemeButton({ isDark, toggleTheme, className = '' }) {
-  const Icon = isDark ? Sun : Moon;
+function UserCard({ onNavigate }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  if (!user) {
+    return (
+      <Link to="/auth" onClick={onNavigate} className="flex items-center gap-2.5 rounded-2xl border border-line bg-canvas px-3 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-accent">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-xs font-bold text-white">{'S'}</span>
+        <span className="flex-1">Sign in</span>
+        <span className="text-[11px] font-medium text-muted">Join</span>
+      </Link>
+    );
+  }
   return (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-      title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-      className={`inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-muted transition-colors hover:bg-canvas hover:text-ink ${className}`}
-    >
-      <Icon size={17} strokeWidth={1.75} />
-      <span>{isDark ? 'Light appearance' : 'Dark appearance'}</span>
-    </button>
+    <div className="flex items-center gap-2 rounded-2xl p-1.5 transition-colors hover:bg-canvas">
+      <Link to="/profile" onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-2.5" aria-label="Open your profile">
+        <Avatar user={user} size="sm" showOnline />
+        <span className="min-w-0 flex-1 text-left">
+          <span className="block truncate text-[13px] font-bold text-ink">{user.name}</span>
+          <span className="block truncate text-[11px] text-muted">{user.roleBadge || user.role || 'Builder'}</span>
+        </span>
+      </Link>
+      <button
+        type="button"
+        onClick={() => { logout(); navigate('/auth'); }}
+        aria-label="Log out" title="Log out"
+        className="rounded-full p-2 text-muted transition-colors hover:bg-surface hover:text-ink"
+      >
+        <LogOut size={16} strokeWidth={1.75} />
+      </button>
+    </div>
   );
 }
 
 export default function Navbar({ collapsed = false, onToggleSidebar }) {
-  const { user, logout } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
-  const { canInstall, promptInstall } = useInstallPrompt();
-  const unreadDirect = useUnreadDirectCount();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const closeButtonRef = useRef(null);
-  const openCommandPalette = () => window.dispatchEvent(new Event('vibeclub:command-open'));
-  const createGroup = () => {
-    setMobileMenuOpen(false);
-    navigate(user ? '/groups/new' : '/auth');
-  };
-  const closeDrawer = () => setMobileMenuOpen(false);
+  const { user } = useAuth();
+  const unreadDirect = useUnreadDirectCount();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const closeRef = useRef(null);
+  const action = primaryActionFor(pathname);
+  const title = pageTitle(pathname);
 
-  useEffect(() => {
-    if (!mobileMenuOpen) return undefined;
-    const previousFocus = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeButtonRef.current?.focus();
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setMobileMenuOpen(false);
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const focusable = document.querySelectorAll('[data-mobile-drawer] button:not(:disabled), [data-mobile-drawer] a[href]');
-      if (!focusable.length) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
+  function runPrimaryAction() {
+    if (!action) return;
+    if (pathname === action.path) {
+      window.dispatchEvent(new CustomEvent(action.event));
+    } else {
+      navigate(`${action.path}?${action.query}`);
     }
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
-      previousFocus?.focus?.();
-    };
-  }, [mobileMenuOpen]);
-
-  function handleLogout() {
-    closeDrawer();
-    logout();
-    navigate('/auth');
   }
 
-  const navGroups = (
-    <>
-      {visibleNavGroups({ user }).map((group) => (
-        <div key={group.label} className="mt-6 space-y-1 first:mt-0">
-          <p className="sidebar-label">{group.label}</p>
-          {group.items.map((item) => (
-            <NavItem
-              key={item.to}
-              to={item.to}
-              label={item.label}
-              icon={item.icon}
-              end={item.end}
-              unread={item.unread ? unreadDirect : 0}
-              onClick={closeDrawer}
-            />
-          ))}
-          {group.label === 'Community' && user && (
-            <div className="px-1"><NotificationBell align="left" label="Notifications" /></div>
-          )}
-        </div>
-      ))}
-    </>
-  );
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    closeRef.current?.focus();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    function onKey(e) { if (e.key === 'Escape') setDrawerOpen(false); }
+    document.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = prevOverflow; document.removeEventListener('keydown', onKey); };
+  }, [drawerOpen]);
+
+  const closeDrawer = () => setDrawerOpen(false);
 
   return (
     <>
-      {collapsed && (
-        <aside aria-label="Compact sidebar" className="desktop-sidebar fixed inset-y-0 left-0 z-header hidden w-[72px] flex-col items-center gap-3 border-r border-line bg-surface py-5 md:flex">
-          <button onClick={onToggleSidebar} aria-label="Expand sidebar" title="Expand sidebar" className="workspace-icon"><PanelLeftOpen size={19} /></button>
-          <Link to={user ? '/explore' : '/'} aria-label="VibeClub home" onMouseEnter={() => prefetchRoute('/')} className="text-accent"><BrandMark size="sm" /></Link>
-          {COLLAPSED_NAV.filter((item) => !item.auth || user).map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              title={label}
-              aria-label={label}
-              onMouseEnter={() => prefetchRoute(to)}
-              className={({ isActive }) => `workspace-icon relative ${isActive ? 'text-accent' : ''}`}
-            >
-              <Icon size={19} aria-hidden="true" />
-              {to === '/messages' && unreadDirect > 0 && <span className="unread-badge absolute -right-0.5 -top-0.5 h-4 min-w-4 px-1">{unreadDirect > 99 ? '99+' : unreadDirect}</span>}
-            </NavLink>
-          ))}
-          <button onClick={openCommandPalette} aria-label="Search" title="Search (⌘K)" className="workspace-icon"><Search size={18} /></button>
-        </aside>
-      )}
-      {!collapsed && (
-        <aside aria-label="Primary sidebar" className="desktop-sidebar fixed inset-y-0 left-0 z-header hidden w-[248px] flex-col border-r border-line bg-surface px-3.5 py-5 md:flex">
-          <Link to={user ? '/explore' : '/'} className="mb-6 flex items-center gap-2.5 px-2.5 text-ink">
-            <BrandMark />
-            <span className="text-[18px] font-bold tracking-[-0.045em]">VibeClub</span>
-            <span className="ml-auto rounded-md border border-line px-1.5 py-0.5 font-mono text-[9px] text-subtle">BETA</span>
+      {/* ---------- Desktop sidebar: exactly 5 sections + profile card ---------- */}
+      <aside aria-label="Primary sidebar" className={`fixed inset-y-0 left-0 z-header hidden flex-col border-r border-line bg-surface px-3 py-5 md:flex ${collapsed ? 'w-[76px] items-center' : 'w-[248px]'}`}>
+        <div className={`mb-7 flex w-full items-center ${collapsed ? 'justify-center' : 'px-2'}`}>
+          <Link to="/" className="flex items-center gap-2.5 text-ink" aria-label="VibeClub home">
+            <BrandMark size="sm" />
+            {!collapsed && <span className="text-[18px] font-extrabold tracking-[-0.04em]">VibeClub</span>}
           </Link>
-          <button onClick={onToggleSidebar} aria-label="Collapse sidebar" className="mb-3 inline-flex items-center gap-2 self-end rounded-lg px-2 py-1 text-xs text-muted hover:bg-canvas"><PanelLeftClose size={15} />Collapse</button>
-
-          <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto">
-            {navGroups}
-          </nav>
-
-          <div className="mt-4 border-t border-line pt-3">
-            <Button fullWidth leftIcon={<Plus size={17} strokeWidth={1.9} />} onClick={createGroup}>
-              Create a room
-            </Button>
-            <button type="button" onClick={() => setSettingsOpen((open) => !open)} aria-expanded={settingsOpen} className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-medium text-muted transition-colors hover:bg-canvas hover:text-ink">
-              <Settings2 size={17} strokeWidth={1.75} />
-              <span className="flex-1 text-left">Appearance & settings</span>
-              <ChevronDown size={14} className={`transition-transform ${settingsOpen ? 'rotate-180' : ''}`} />
+          {!collapsed && (
+            <button type="button" onClick={onToggleSidebar} aria-label="Collapse sidebar" title="Collapse sidebar" className="ml-auto rounded-full p-1.5 text-subtle transition-colors hover:bg-canvas hover:text-ink">
+              <PanelLeftClose size={16} />
             </button>
-            {settingsOpen && (
-              <div className="mb-2 mt-1 rounded-xl bg-canvas/70 p-1">
-                <ThemeButton isDark={isDark} toggleTheme={toggleTheme} className="w-full text-xs" />
-                {canInstall && (
-                  <button onClick={promptInstall} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs text-muted transition-colors hover:bg-surface hover:text-ink">
-                    <Download size={16} strokeWidth={1.75} /> Install VibeClub
-                  </button>
-                )}
-              </div>
-            )}
+          )}
+        </div>
+
+        <nav aria-label="Primary navigation" className={`flex-1 space-y-1.5 ${collapsed ? 'w-full' : ''}`}>
+          {PRIMARY_NAV.map((item) => <NavItem key={item.to} item={item} collapsed={collapsed} />)}
+          {collapsed && (
+            <button type="button" onClick={onToggleSidebar} aria-label="Expand sidebar" title="Expand sidebar" className="flex w-full items-center justify-center rounded-xl px-3 py-2.5 text-muted transition-colors hover:bg-canvas hover:text-ink">
+              <PanelLeftOpen size={19} />
+            </button>
+          )}
+        </nav>
+
+        {/* Bottom: ONLY the profile / sign-in card */}
+        {collapsed ? (
+          <div className="mt-4 flex flex-col items-center gap-2 border-t border-line pt-4">
             {user ? (
-              <div className="mt-1 flex items-center gap-2 rounded-xl p-2 transition-colors hover:bg-canvas">
-                <Link to="/profile" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left" aria-label="Open your profile">
-                  <Avatar user={user} size="sm" showOnline />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-semibold text-ink">{user.name}</span>
-                    <span className="mt-0.5 block truncate text-[10px] text-muted">{user.roleBadge || user.role || 'Builder'}</span>
-                  </span>
-                </Link>
-                <button onClick={handleLogout} aria-label="Log out" title="Log out" className="rounded-lg p-2 text-muted hover:bg-surface hover:text-ink">
-                  <LogOut size={16} strokeWidth={1.75} />
-                </button>
-              </div>
+              <Link to="/profile" aria-label="Open your profile"><Avatar user={user} size="sm" showOnline /></Link>
             ) : (
-              <Link to="/auth" className="mt-2 flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-canvas">
-                <UserRound size={17} strokeWidth={1.75} /> Sign in
-              </Link>
+              <Link to="/auth" aria-label="Sign in" className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm font-bold text-white">S</Link>
             )}
           </div>
-        </aside>
-      )}
+        ) : (
+          <div className="mt-4 border-t border-line pt-3"><UserCard /></div>
+        )}
+      </aside>
 
-      <header className="mobile-header sticky top-0 z-header border-b border-line bg-surface md:hidden">
+      {/* ---------- Sticky header (desktop) ---------- */}
+      <header className={`sticky top-0 z-30 hidden border-b border-line bg-surface/95 backdrop-blur md:block ${collapsed ? 'md:ml-[76px]' : 'md:ml-[248px]'}`}>
+        <div className="flex h-16 items-center gap-3 px-5 lg:px-7">
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-extrabold tracking-tight text-ink">{title}</p>
+            <p className="truncate text-[11px] text-muted">VibeClub</p>
+          </div>
+          <button type="button" onClick={openCommandPalette} aria-label="Search VibeClub" className="search-pill mx-auto w-full max-w-md transition-colors hover:bg-[#ECEEF4]">
+            <Search size={16} strokeWidth={1.9} aria-hidden="true" />
+            <span className="flex-1 text-left text-[13px]">Search posts, rooms, news…</span>
+            <kbd className="kbd-key">⌘K</kbd>
+          </button>
+          <div className="ml-auto flex items-center gap-2">
+            {user && <NotificationBell align="right" />}
+            {action && (
+              <button type="button" onClick={runPrimaryAction} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-bold text-white transition-all hover:bg-accent-hover active:scale-[0.98]">
+                <Plus size={17} strokeWidth={2.2} />{action.label}
+              </button>
+            )}
+            {user && (
+              <Link to="/profile" aria-label="Open your profile" className="ml-1 hidden lg:block"><Avatar user={user} size="sm" showOnline /></Link>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* ---------- Mobile header ---------- */}
+      <header className="sticky top-0 z-header border-b border-line bg-surface md:hidden">
         <div className="flex items-center gap-2 px-4 py-2.5">
-          <Link to={user ? '/' : '/'} aria-label="VibeClub home" className="shrink-0">
+          <button type="button" onClick={() => setDrawerOpen(true)} aria-label="Open menu" className="inline-flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-canvas">
+            <Menu size={20} />
+          </button>
+          <Link to="/" aria-label="VibeClub home" className="flex items-center gap-2">
             <BrandMark size="sm" />
+            <span className="text-[16px] font-extrabold tracking-tight text-ink">VibeClub</span>
           </Link>
           <button type="button" onClick={openCommandPalette} aria-label="Search VibeClub" className="search-pill min-w-0 flex-1">
-            <Search size={17} strokeWidth={1.75} aria-hidden="true" />
-            <span className="truncate">Search</span>
+            <Search size={17} aria-hidden="true" /><span className="truncate text-[13px]">Search</span>
           </button>
           {user && <NotificationBell align="right" />}
-          <button type="button" onClick={createGroup} aria-label="Create a room" title="Create a room" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-opacity hover:opacity-90">
-            <Plus size={20} strokeWidth={1.9} />
-          </button>
-          <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation menu" title="Menu" aria-expanded={mobileMenuOpen} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-[#F8F9FA] hover:text-ink">
-            <Menu size={19} strokeWidth={1.75} />
-          </button>
         </div>
         <MobileInstallBanner />
       </header>
 
-      <nav aria-label="Main navigation" className="mobile-tabbar pb-safe fixed inset-x-0 bottom-0 z-header border-t border-[#ECEEF2] bg-surface md:hidden">
-        <div className="mx-auto flex h-[64px] max-w-[430px] items-stretch justify-around px-2">
-          <NavLink to="/" end className={({ isActive }) => `mobile-tab flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-[#7357FF]' : 'text-[#8E8E93]'}`} aria-label="Home" title="Home">
-            <House size={22} strokeWidth={1.75} /><span>Home</span>
-          </NavLink>
-          <NavLink to="/explore" className={({ isActive }) => `mobile-tab flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-[#7357FF]' : 'text-[#8E8E93]'}`} aria-label="Discover" title="Discover">
-            <Compass size={22} strokeWidth={1.75} /><span>Discover</span>
-          </NavLink>
-          <button onClick={createGroup} aria-label="Create a room" title="Create a room" className="mobile-tab flex flex-1 flex-col items-center justify-center gap-1 text-[#8E8E93]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[14px] bg-[#7357FF] text-white active:opacity-90">
-              <Plus size={20} strokeWidth={1.9} />
-            </span>
-            <span>Create</span>
-          </button>
-          <NavLink to={user ? '/messages' : '/auth'} className={({ isActive }) => `mobile-tab relative flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-[#7357FF]' : 'text-[#8E8E93]'}`} aria-label="Messages" title="Messages">
-            <span className="relative">
-              <MessageCircle size={22} strokeWidth={1.75} />
-              {unreadDirect > 0 && <span className="absolute -right-2.5 -top-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#FF3B30] px-1 text-[10px] font-bold text-white">{unreadDirect > 99 ? '99+' : unreadDirect}</span>}
-            </span>
-            <span>Messages</span>
-          </NavLink>
-          <NavLink to={user ? '/profile' : '/auth'} className={({ isActive }) => `mobile-tab flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-[#7357FF]' : 'text-[#8E8E93]'}`} aria-label="Profile" title="Profile">
-            <UserRound size={22} strokeWidth={1.75} /><span>Profile</span>
-          </NavLink>
+      {/* ---------- Mobile bottom tabs: the same 5 sections ---------- */}
+      <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-header border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+        <div className="mx-auto flex h-[62px] max-w-[520px] items-stretch justify-around px-1">
+          {PRIMARY_NAV.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to} to={item.to} end={item.end}
+                className={({ isActive }) => `relative flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-accent' : 'text-subtle'}`}
+                aria-label={item.label}
+              >
+                <span className="relative">
+                  <Icon size={21} strokeWidth={1.9} />
+                  {item.to === '/rooms' && unreadDirect > 0 && <span className="absolute -right-2.5 -top-1.5 inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-danger px-1 text-[9px] font-bold text-white">{unreadDirect > 99 ? '99+' : unreadDirect}</span>}
+                </span>
+                <span className="text-[10px] font-semibold leading-none">{item.label.replace('News & Digest', 'News').replace('Startup Lab', 'Lab')}</span>
+              </NavLink>
+            );
+          })}
         </div>
       </nav>
 
-      {mobileMenuOpen && (
+      {/* ---------- Mobile drawer ---------- */}
+      {drawerOpen && (
         <div className="fixed inset-0 z-drawer md:hidden">
-          <button type="button" aria-label="Close navigation menu" onClick={closeDrawer} className="absolute inset-0 bg-black/35" />
-          <aside data-mobile-drawer role="dialog" aria-modal="true" aria-label="Navigation menu" className="absolute inset-y-0 left-0 flex w-[min(330px,88vw)] flex-col border-r border-line bg-surface p-4 shadow-popover">
-            <div className="flex items-center justify-between border-b border-line pb-4">
-              <Link to={user ? '/explore' : '/'} onClick={closeDrawer} className="flex items-center gap-2.5 text-ink">
-                <BrandMark size="sm" /><span className="text-base font-bold tracking-tight">VibeClub</span>
-              </Link>
-              <button ref={closeButtonRef} type="button" onClick={closeDrawer} aria-label="Close menu" title="Close menu" className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink"><X size={18} /></button>
+          <button type="button" aria-label="Close menu" onClick={closeDrawer} className="absolute inset-0 bg-black/35" />
+          <aside data-mobile-drawer role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-0 left-0 flex w-[min(300px,86vw)] flex-col border-r border-line bg-surface p-4">
+            <div className="flex items-center justify-between pb-4">
+              <span className="flex items-center gap-2"><BrandMark size="sm" /><span className="text-base font-extrabold tracking-tight">VibeClub</span></span>
+              <button ref={closeRef} type="button" onClick={closeDrawer} aria-label="Close menu" className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-canvas"><X size={18} /></button>
             </div>
-            <button onClick={() => { closeDrawer(); openCommandPalette(); }} className="mt-4 flex items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-3 text-left text-sm text-muted">
-              <Search size={17} /> Search VibeClub <kbd className="kbd-key ml-auto">/</kbd>
+            <button type="button" onClick={() => { closeDrawer(); openCommandPalette(); }} className="search-pill mb-4 text-left">
+              <Search size={16} /><span className="flex-1 text-[13px]">Search VibeClub</span><kbd className="kbd-key">⌘K</kbd>
             </button>
-            <nav aria-label="Mobile menu" className="mt-5 flex-1 space-y-6 overflow-y-auto">
-              {navGroups}
+            <nav aria-label="Mobile menu" className="flex-1 space-y-1.5">
+              {PRIMARY_NAV.map((item) => <NavItem key={item.to} item={item} onClick={closeDrawer} />)}
             </nav>
-            <div className="border-t border-line pt-3">
-              <ThemeButton isDark={isDark} toggleTheme={toggleTheme} className="w-full text-sm" />
-              {canInstall && <button onClick={promptInstall} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-muted hover:bg-canvas"><Download size={17} />Install VibeClub</button>}
-              {user ? (
-                <div className="mt-2 flex items-center gap-3 rounded-xl bg-canvas p-3">
-                  <Avatar user={user} size="sm" showOnline />
-                  <Link to="/profile" onClick={closeDrawer} className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-ink">{user.name}</span>
-                    <span className="block truncate text-xs text-muted">{user.roleBadge || 'Builder'}</span>
-                  </Link>
-                  <button type="button" onClick={handleLogout} aria-label="Log out" title="Log out" className="rounded-lg p-2 text-muted hover:bg-surface"><LogOut size={16} /></button>
-                </div>
-              ) : <Button fullWidth leftIcon={<UserRound size={17} />} onClick={() => { closeDrawer(); navigate('/auth'); }}>Sign in</Button>}
-            </div>
+            <div className="border-t border-line pt-3"><UserCard onNavigate={closeDrawer} /></div>
           </aside>
         </div>
       )}

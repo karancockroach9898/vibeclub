@@ -1,21 +1,17 @@
 const pages = {
-  '/': () => import('../pages/DashboardPage'),
-  '/discover': () => import('../pages/ExplorePage'),
-  '/explore': () => import('../pages/ExplorePage'),
-  '/rooms': () => import('../pages/ExplorePage'),
+  '/': () => import('../pages/FeedPage'),
+  '/rooms': () => import('../pages/RoomsPage'),
+  '/startup-lab': () => import('../pages/StartupLabPage'),
+  '/news': () => import('../pages/NewsPage'),
+  '/settings': () => import('../pages/SettingsPage'),
   '/rooms/create': () => import('../pages/GroupCreatePage'),
   '/groups/new': () => import('../pages/GroupCreatePage'),
-  '/groups/mine': () => import('../pages/ExplorePage'),
-  '/articles': () => import('../pages/ArticlesPage'),
   '/articles/new': () => import('../pages/ArticleCreatePage'),
   '/articles/:id': () => import('../pages/ArticleReaderPage'),
-  '/ai': () => import('../pages/AiPage'),
-  '/news': () => import('../pages/WorkspacePages'),
   '/messages': () => import('../pages/SocialPage'),
   '/people': () => import('../pages/SocialPage'),
   '/calls': () => import('../pages/WorkspacePages'),
   '/video': () => import('../pages/WorkspacePages'),
-  '/settings': () => import('../pages/WorkspacePages'),
   '/notifications': () => import('../pages/WorkspacePages'),
   '/auth': () => import('../pages/AuthPage'),
   '/profile': () => import('../pages/ProfilePage'),
@@ -45,7 +41,7 @@ export function prefetchRoute(path) {
 }
 
 export function prefetchMajorRoutes() {
-  const routes = ['/', '/rooms', '/articles', '/ai', '/news'];
+  const routes = ['/', '/rooms', '/startup-lab', '/news', '/settings'];
   if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
     window.requestIdleCallback(() => routes.forEach(prefetchRoute), { timeout: 2500 });
   } else {

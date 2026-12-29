@@ -7,6 +7,7 @@ const MAX_ENTRIES = 60;
 
 const CACHE_PREFIXES = [
   '/api/briefs',
+  '/api/news',
   '/api/groups',
   '/api/articles',
   '/api/thoughts',
