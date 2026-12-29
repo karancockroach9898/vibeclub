@@ -4,12 +4,12 @@ import cx from './cx';
 import Spinner from './Spinner';
 
 const VARIANTS = {
-  primary: 'bg-accent text-accent-ink hover:bg-accent-hover active:opacity-90',
-  secondary: 'border border-line bg-surface text-ink hover:bg-[#F8F9FA]',
+  primary: 'juicy-primary text-accent-ink',
+  secondary: 'juicy-secondary border-line bg-surface text-ink hover:bg-[#F8F9FA]',
   ghost: 'text-muted hover:bg-[#F8F9FA] hover:text-ink',
   subtle: 'bg-accent-soft text-accent hover:opacity-90',
   danger: 'bg-danger-strong text-white hover:bg-danger-strong-hover',
-  'danger-outline': 'border border-danger/40 text-danger hover:bg-danger-soft',
+  'danger-outline': 'border-2 border-danger/40 text-danger hover:bg-danger-soft',
 };
 
 const SIZES = {
@@ -38,7 +38,7 @@ const Button = forwardRef(function Button(
   ref
 ) {
   const classes = cx(
-    'inline-flex shrink-0 items-center justify-center font-semibold transition-colors',
+    'inline-flex shrink-0 items-center justify-center font-display font-medium transition-all duration-150 hover:-translate-y-px',
     'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
     'disabled:cursor-not-allowed disabled:opacity-50',
     VARIANTS[variant] || VARIANTS.primary,

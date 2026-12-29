@@ -9,6 +9,9 @@ import { MobileInstallBanner } from './InstallPrompt';
 import Avatar from './Avatar';
 import NotificationBell from './NotificationBell';
 import BrandMark from './BrandMark';
+import ThemeStudioModal, { ThemesButton } from './ThemeStudio';
+import { StickerBadge } from './Stickers';
+import { loadLocal } from '../lib/localStore';
 
 const openCommandPalette = () => window.dispatchEvent(new Event('vibeclub:command-open'));
 
@@ -48,7 +51,12 @@ function UserCard({ onNavigate }) {
       <Link to="/profile" onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-2.5" aria-label="Open your profile">
         <Avatar user={user} size="sm" showOnline />
         <span className="min-w-0 flex-1 text-left">
-          <span className="block truncate text-[13px] font-bold text-ink">{user.name}</span>
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-[13px] font-bold text-ink">{user.name}</span>
+            {loadLocal('vibeclub_mood_sticker', null)
+              ? <StickerBadge stickerId={loadLocal('vibeclub_mood_sticker', null)} size={20} />
+              : (user.profileSticker ? <span className="text-[13px]" aria-label="Profile sticker">{user.profileSticker}</span> : null)}
+          </span>
           <span className="block truncate text-[11px] text-muted">{user.roleBadge || user.role || 'Builder'}</span>
         </span>
       </Link>
@@ -70,6 +78,7 @@ export default function Navbar({ collapsed = false, onToggleSidebar }) {
   const { user } = useAuth();
   const unreadDirect = useUnreadDirectCount();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [themesOpen, setThemesOpen] = useState(false);
   const closeRef = useRef(null);
   const action = primaryActionFor(pathname);
   const title = pageTitle(pathname);
@@ -102,7 +111,7 @@ export default function Navbar({ collapsed = false, onToggleSidebar }) {
         <div className={`mb-7 flex w-full items-center ${collapsed ? 'justify-center' : 'px-2'}`}>
           <Link to="/" className="flex items-center gap-2.5 text-ink" aria-label="VibeClub home">
             <BrandMark size="sm" />
-            {!collapsed && <span className="text-[18px] font-extrabold tracking-[-0.04em]">VibeClub</span>}
+            {!collapsed && <span className="font-display text-[20px] font-semibold tracking-[-0.02em]">VibeClub</span>}
           </Link>
           {!collapsed && (
             <button type="button" onClick={onToggleSidebar} aria-label="Collapse sidebar" title="Collapse sidebar" className="ml-auto rounded-full p-1.5 text-subtle transition-colors hover:bg-canvas hover:text-ink">
@@ -147,10 +156,11 @@ export default function Navbar({ collapsed = false, onToggleSidebar }) {
             <kbd className="kbd-key">⌘K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-2">
+            <ThemesButton onClick={() => setThemesOpen(true)} />
             {user && <NotificationBell align="right" />}
             {action && (
-              <button type="button" onClick={runPrimaryAction} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-bold text-white transition-all hover:bg-accent-hover active:scale-[0.98]">
-                <Plus size={17} strokeWidth={2.2} />{action.label}
+              <button type="button" onClick={runPrimaryAction} className="juicy-primary inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 font-display text-sm font-medium text-white transition-all">
+                <Plus size={17} strokeWidth={2.4} />{action.label}
               </button>
             )}
             {user && (
@@ -173,6 +183,7 @@ export default function Navbar({ collapsed = false, onToggleSidebar }) {
           <button type="button" onClick={openCommandPalette} aria-label="Search VibeClub" className="search-pill min-w-0 flex-1">
             <Search size={17} aria-hidden="true" /><span className="truncate text-[13px]">Search</span>
           </button>
+          <ThemesButton onClick={() => setThemesOpen(true)} className="!px-2.5" />
           {user && <NotificationBell align="right" />}
         </div>
         <MobileInstallBanner />
@@ -219,6 +230,7 @@ export default function Navbar({ collapsed = false, onToggleSidebar }) {
           </aside>
         </div>
       )}
+      <ThemeStudioModal open={themesOpen} onClose={() => setThemesOpen(false)} />
     </>
   );
 }

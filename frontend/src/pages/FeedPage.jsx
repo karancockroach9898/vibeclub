@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Bookmark, Heart, ImagePlus, MessageCircle, Plus, Send, Share2, Trash2, X } from 'lucide-react';
+import { Bookmark, Heart, ImagePlus, MessageCircle, Plus, Send, Share2, Smile, Trash2, X } from 'lucide-react';
+import { StickerBadge, StickerPickerModal } from '../components/Stickers';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 import Avatar from '../components/Avatar';
 import { Button, EmptyState, Field, Input, Modal, Select, Textarea } from '../components/ui';
 import { relativeTime, formatCount } from '../utils/format';
-import { useLocalState, uid } from '../lib/localStore';
+import { useLocalState, uid, loadLocal } from '../lib/localStore';
 
 const FILTERS = ['For You', 'Following', 'Startup Ideas', 'Build Logs', 'Need Help'];
 const CATEGORIES = ['Startup Ideas', 'Build Logs', 'Need Help', 'Show & Tell', 'General'];
@@ -18,7 +19,8 @@ function seedPosts() {
     {
       id: 'seed-1', authorId: 'seed-aarav', author: 'Aarav Mehta', role: 'Indie Hacker', color: '#7B61FF',
       category: 'Startup Ideas', text: 'Idea: a tiny tool that turns hostel mess menus into a weekly grocery list students actually split and pay for. Validating this week — would you pay ₹49/month to never argue over subscriptions again?',
-      image: '', poll: { question: 'Would you use this?', options: ['Yes, take my money', 'Maybe — depends', 'Not for me'], votes: [18, 9, 3], myVote: -1 },
+      image: '', stickers: [{ id: 'gem', count: 5 }, { id: 'brain', count: 3 }], myReactions: [],
+      poll: { question: 'Would you use this?', options: ['Yes, take my money', 'Maybe — depends', 'Not for me'], votes: [18, 9, 3], myVote: -1 },
       likes: 42, liked: false, bookmarked: false, createdAt: new Date(now - 2 * 3600000).toISOString(),
       comments: [{ id: 'c1', author: 'Sana Khan', text: 'This would have saved my hostel group so many UPI screenshots.', createdAt: new Date(now - 3600000).toISOString() }],
     },
@@ -26,13 +28,13 @@ function seedPosts() {
       id: 'seed-2', authorId: 'seed-sana', author: 'Sana Khan', role: 'Designer', color: '#FF4D6D',
       category: 'Build Logs', text: 'Day 12 of building my portfolio site: shipped the case-study reader, cut load time from 4.1s to 0.9s, and finally added the ₹0 analytics setup. Next: first 100 visitors from communities, not ads.',
       image: 'https://images.unsplash.com/photo-1467232004584-a241de8bcf5d?auto=format&fit=crop&w=1200&q=70',
-      poll: null, likes: 87, liked: false, bookmarked: false, createdAt: new Date(now - 6 * 3600000).toISOString(),
+      poll: null, stickers: [{ id: 'fire', count: 9 }, { id: 'winner', count: 4 }], myReactions: [], likes: 87, liked: false, bookmarked: false, createdAt: new Date(now - 6 * 3600000).toISOString(),
       comments: [],
     },
     {
       id: 'seed-3', authorId: 'seed-rohan', author: 'Rohan Verma', role: 'Full-stack Builder', color: '#10C971',
       category: 'Need Help', text: 'Need help: my MVP works on localhost but payments fail in production with a CORS error. Using a single server for API + frontend. What would you check first — env vars, proxy, or cookie settings?',
-      image: '', poll: null, likes: 19, liked: false, bookmarked: false, createdAt: new Date(now - 20 * 3600000).toISOString(),
+      image: '', stickers: [{ id: 'collab', count: 2 }], myReactions: [], poll: null, likes: 19, liked: false, bookmarked: false, createdAt: new Date(now - 20 * 3600000).toISOString(),
       comments: [{ id: 'c2', author: 'Aarav Mehta', text: 'Start with the redirect URI in your payment dashboard — 9/10 times it is that.', createdAt: new Date(now - 18000000).toISOString() }],
     },
     {
@@ -44,10 +46,21 @@ function seedPosts() {
   ];
 }
 
-function PostCard({ post, user, following, onToggleFollow, onUpdate }) {
+function PostCard({ post, user, following, onToggleFollow, onUpdate, moodStickerId }) {
   const toast = useToast();
   const [showComments, setShowComments] = useState(false);
   const [draft, setDraft] = useState('');
+  const [stickerPickerOpen, setStickerPickerOpen] = useState(false);
+  const postStickers = post.stickers || [];
+  const myReactions = post.myReactions || [];
+  function reactSticker(id) {
+    if (!user) { toast('Sign in to react with stickers.', 'error'); return; }
+    const mine = myReactions.includes(id);
+    const nextStickers = postStickers.some((s) => s.id === id)
+      ? postStickers.map((s) => s.id === id ? { ...s, count: Math.max(0, s.count + (mine ? -1 : 1)) } : s)
+      : [...postStickers, { id, count: 1 }];
+    patch({ stickers: nextStickers, myReactions: mine ? myReactions.filter((x) => x !== id) : [...myReactions, id] });
+  }
   const isMine = user && (post.authorId === user._id || post.authorId === 'me');
   const isFollowing = following.includes(post.authorId);
   const poll = post.poll;
@@ -78,6 +91,7 @@ function PostCard({ post, user, following, onToggleFollow, onUpdate }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate text-[15px] font-bold text-ink">{post.author}</span>
+            {isMine && moodStickerId && <StickerBadge stickerId={moodStickerId} size={22} />}
             {post.role && (
               <span className="rounded-full px-2 py-0.5 text-[10px] font-bold text-white" style={{ background: post.color || '#7B61FF' }}>{post.role}</span>
             )}
@@ -120,6 +134,28 @@ function PostCard({ post, user, following, onToggleFollow, onUpdate }) {
           <p className="mt-2 text-[11px] text-muted">{totalVotes} vote{totalVotes === 1 ? '' : 's'}{poll.myVote >= 0 ? ' · Thanks for voting' : ' · Tap to vote'}</p>
         </div>
       )}
+
+      {(postStickers.length > 0 || user) && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {postStickers.map((s) => (
+            <StickerBadge key={s.id} stickerId={s.id} count={s.count} active={myReactions.includes(s.id)} onReact={reactSticker} />
+          ))}
+          {user && (
+            <button type="button" onClick={() => setStickerPickerOpen(true)} aria-label="React with a sticker"
+              className="inline-flex items-center gap-1 rounded-full border-2 border-dashed border-line px-2.5 py-1.5 font-display text-[12px] font-medium text-muted transition-all hover:-translate-y-0.5 hover:border-accent hover:text-accent active:scale-95">
+              <Smile size={14} /> Sticker react
+            </button>
+          )}
+        </div>
+      )}
+      <StickerPickerModal
+        open={stickerPickerOpen}
+        onClose={() => setStickerPickerOpen(false)}
+        title={`React to ${post.author.split(' ')[0]}'s post`}
+        mode="single"
+        selected={myReactions}
+        onToggle={(id) => { reactSticker(id); setStickerPickerOpen(false); }}
+      />
 
       <div className="mt-3 flex items-center gap-1 border-t border-line pt-2.5">
         <button type="button" onClick={() => patch({ likes: post.likes + (post.liked ? -1 : 1), liked: !post.liked })} aria-pressed={post.liked}
@@ -183,6 +219,12 @@ export default function FeedPage() {
   const [withPoll, setWithPoll] = useState(false);
   const [pollQ, setPollQ] = useState('');
   const [pollOpts, setPollOpts] = useState(['Yes', 'No']);
+  const [postStickers, setPostStickers] = useState([]);
+  const [stickerPickerOpen, setStickerPickerOpen] = useState(false);
+  const moodStickerId = loadLocal('vibeclub_mood_sticker', null);
+  function togglePostSticker(id) {
+    setPostStickers((c) => c.includes(id) ? c.filter((x) => x !== id) : (c.length >= 3 ? c : [...c, id]));
+  }
   const fileRef = useRef(null);
   const query = (params.get('q') || '').toLowerCase();
 
@@ -230,12 +272,13 @@ export default function FeedPage() {
     const post = {
       id: uid(), authorId: 'me', author: user?.name || 'You', role: user?.roleBadge || user?.role || 'Builder',
       color: user?.avatarColor || ROLE_COLORS[0], category, text: text.trim(), image: imageUrl.trim(),
+      stickers: postStickers.map((id) => ({ id, count: 0 })), myReactions: [],
       poll: withPoll && pollQ.trim() ? { question: pollQ.trim(), options: pollOpts.map((o) => o.trim()).filter(Boolean).slice(0, 4), votes: pollOpts.map((o) => o.trim()).filter(Boolean).slice(0, 4).map(() => 0), myVote: -1 } : null,
       likes: 0, liked: false, bookmarked: false, createdAt: new Date().toISOString(), comments: [],
     };
     if (post.poll && post.poll.options.length < 2) post.poll = null;
     setPosts((current) => [post, ...current]);
-    setComposerOpen(false); setText(''); setImageUrl(''); setPollQ(''); setPollOpts(['Yes', 'No']); setWithPoll(false);
+    setComposerOpen(false); setText(''); setImageUrl(''); setPollQ(''); setPollOpts(['Yes', 'No']); setWithPoll(false); setPostStickers([]);
     setFilter('For You');
     toast('Your post is live.', 'success');
   }
@@ -257,7 +300,7 @@ export default function FeedPage() {
 
       <div className="mt-4 space-y-4">
         {visible.map((post) => (
-          <PostCard key={post.id} post={post} user={user} following={following} onToggleFollow={toggleFollow} onUpdate={updatePost} />
+          <PostCard key={post.id} post={post} user={user} following={following} onToggleFollow={toggleFollow} onUpdate={updatePost} moodStickerId={moodStickerId} />
         ))}
         {!visible.length && (
           <EmptyState icon={MessageCircle} title={filter === 'Following' ? 'No posts from people you follow yet' : 'Nothing here yet'}
@@ -289,6 +332,10 @@ export default function FeedPage() {
             <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13px] font-semibold text-muted hover:text-ink">
               <ImagePlus size={15} />Upload image
             </button>
+            <button type="button" onClick={() => setStickerPickerOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 border-dashed border-line bg-surface px-3.5 font-display text-[13px] font-medium text-muted transition-all hover:-translate-y-0.5 hover:border-accent hover:text-accent active:scale-95">
+              <Smile size={15} />Stickers ({postStickers.length}/3)
+            </button>
+            {postStickers.map((id) => <StickerBadge key={id} stickerId={id} size={24} />)}
             <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={onFile} aria-label="Upload post image" />
             {imageUrl && (
               <span className="inline-flex items-center gap-2 text-[12px] font-medium text-muted">
@@ -319,6 +366,15 @@ export default function FeedPage() {
           </div>
         </form>
       </Modal>
+      <StickerPickerModal
+        open={stickerPickerOpen}
+        onClose={() => setStickerPickerOpen(false)}
+        title="Attach stickers to your post"
+        selected={postStickers}
+        onToggle={togglePostSticker}
+        max={3}
+        footerNote="Stickers show on your post — friends tap them to react."
+      />
     </div>
   );
 }

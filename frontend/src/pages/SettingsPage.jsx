@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Bell, Bookmark, ChevronRight, LogOut, MessageCircle, Mic, MonitorSmartphone, Newspaper, Palette, Sun, UserRound, Video,
+  Bell, Bookmark, ChevronRight, LogOut, MessageCircle, Mic, MonitorSmartphone, Newspaper, Smile, UserRound, Video,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useTheme, ACCENTS } from '../context/ThemeContext';
 import { useToast } from '../components/Toast';
 import { Field, Select } from '../components/ui';
 import { DEFAULT_SOURCES, loadSourcePrefs, saveSourcePrefs } from '../lib/newsSources';
+import { ThemeStudioPanel } from '../components/ThemeStudio';
+import { StickerArt, StickerBadge, MOOD_STICKERS } from '../components/Stickers';
+import { apiFetch } from '../lib/api';
+import { loadLocal, saveLocal } from '../lib/localStore';
 
 function RowBadge({ icon: Icon, tone }) {
   return <span className={`settings-badge ${tone}`}><Icon size={17} strokeWidth={1.9} /></span>;
@@ -21,16 +24,24 @@ function Toggle({ checked, onChange, label }) {
   );
 }
 
-const THEME_OPTIONS = [
-  { id: 'light', name: 'Soft Daylight', desc: 'Calm #F6F7FB canvas', swatch: '#F6F7FB', iconBg: 'bg-white border border-line' },
-  { id: 'warm', name: 'Warm Eye-Care', desc: 'Soft cream #FAF7F2', swatch: '#FAF7F2', iconBg: 'bg-[#FFE9C9]' },
-  { id: 'dark', name: 'Clean Midnight', desc: 'Easy-on-eyes dark', swatch: '#1B1E24', iconBg: 'bg-[#23262E] text-white' },
-];
-
 export default function SettingsPage() {
-  const { user, logout } = useAuth();
-  const { theme, setTheme, accentKey, setAccent } = useTheme();
+  const { user, logout, setUser } = useAuth();
   const toast = useToast();
+  const [mood, setMood] = useState(() => loadLocal('vibeclub_mood_sticker', null));
+  async function pickMood(sticker) {
+    const id = sticker?.id || null;
+    setMood(id);
+    saveLocal('vibeclub_mood_sticker', id);
+    const glyph = sticker ? sticker.mood.slice(0, 2) : '';
+    if (user) {
+      try {
+        const data = await apiFetch('/api/users/me', { method: 'PATCH', body: { profileSticker: glyph } });
+        if (data.user) setUser((c) => ({ ...c, ...data.user }));
+        else setUser((c) => ({ ...c, profileSticker: glyph }));
+      } catch { /* local mood kept */ }
+    }
+    toast(id ? `Mood set: ${sticker.mood}` : 'Mood sticker removed.', 'success');
+  }
   const navigate = useNavigate();
   const [prefs, setPrefs] = useState(loadSourcePrefs);
   const [devices, setDevices] = useState([]);
@@ -85,56 +96,32 @@ export default function SettingsPage() {
         )}
       </div>
 
-      {/* Theme Studio */}
+      {/* Theme Studio + Mood sticker */}
       <h2 className="mt-6 px-1 text-[13px] font-bold uppercase tracking-wider text-subtle">Theme Studio</h2>
       <div className="settings-group mt-2 p-4">
-        <div className="flex items-center gap-3">
-          <RowBadge icon={Sun} tone="settings-badge-lavender" />
-          <div className="flex-1">
-            <p className="font-semibold text-ink">Appearance</p>
-            <p className="text-xs text-muted">Eye-care first — pick a canvas that feels good.</p>
-          </div>
-          <button type="button" onClick={() => setTheme('system')} aria-pressed={theme === 'system'}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all active:scale-[0.98] ${theme === 'system' ? 'bg-accent text-white' : 'bg-canvas text-muted hover:text-ink'}`}>
-            Auto
-          </button>
-        </div>
-        <div className="mt-4 grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Theme">
-          {THEME_OPTIONS.map((opt) => {
-            const active = theme === opt.id;
-            return (
-              <button key={opt.id} type="button" role="radio" aria-checked={active} onClick={() => { setTheme(opt.id); toast(`${opt.name} on.`, 'success'); }}
-                className={`rounded-2xl border p-3 text-left transition-all active:scale-[0.98] ${active ? 'border-accent ring-2 ring-accent/25' : 'border-line hover:border-accent/50'}`}>
-                <span className={`block h-12 rounded-xl ${opt.iconBg}`} style={{ background: opt.swatch }} aria-hidden="true" />
-                <span className="mt-2 block text-[13px] font-bold text-ink">{opt.name}</span>
-                <span className="block text-[11px] text-muted">{opt.desc}</span>
-                {active && <span className="mt-1 block text-[11px] font-bold text-accent">Selected</span>}
-              </button>
-            );
-          })}
-        </div>
+        <ThemeStudioPanel />
+      </div>
 
-        <div className="mt-5 border-t border-line pt-4">
-          <div className="flex items-center gap-3">
-            <RowBadge icon={Palette} tone="settings-badge-coral" />
-            <div className="flex-1">
-              <p className="font-semibold text-ink">Accent color</p>
-              <p className="text-xs text-muted">Buttons, badges and highlights everywhere.</p>
-            </div>
+      <h2 className="mt-6 px-1 text-[13px] font-bold uppercase tracking-wider text-subtle">Profile Mood Sticker</h2>
+      <div className="settings-group mt-2 p-4">
+        <div className="flex items-center gap-3">
+          <RowBadge icon={Smile} tone="settings-badge-coral" />
+          <div className="flex-1">
+            <p className="font-semibold text-ink">Your mood sticker</p>
+            <p className="text-xs text-muted">Shows next to your name in the sidebar, feed and rooms.</p>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Accent color">
-            {Object.entries(ACCENTS).map(([key, a]) => {
-              const active = accentKey === key;
-              return (
-                <button key={key} type="button" role="radio" aria-checked={active} onClick={() => { setAccent(key); toast(`${a.name} accent on.`, 'success'); }}
-                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-[13px] font-bold transition-all active:scale-[0.98] ${active ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-ink'}`}>
-                  <span className="h-4 w-4 rounded-full" style={{ background: a.color }} aria-hidden="true" />
-                  {a.name}
-                </button>
-              );
-            })}
-          </div>
+          {mood && <StickerBadge stickerId={mood} size={26} />}
         </div>
+        <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Mood sticker">
+          {MOOD_STICKERS.map((s) => (
+            <button key={s.id} type="button" role="radio" aria-checked={mood === s.id} onClick={() => pickMood(s)}
+              className={'flex flex-col items-center gap-1 rounded-2xl border-2 p-2 transition-all hover:-translate-y-0.5 active:scale-95 ' + (mood === s.id ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:border-accent/50')}>
+              <StickerArt sticker={s} size={34} />
+              <span className="text-center font-display text-[10px] font-medium leading-tight text-ink">{s.label}</span>
+            </button>
+          ))}
+        </div>
+        {mood && <button type="button" onClick={() => pickMood(null)} className="mt-3 text-xs font-bold text-muted underline underline-offset-2 hover:text-danger">Remove mood sticker</button>}
       </div>
 
       {/* News sources */}

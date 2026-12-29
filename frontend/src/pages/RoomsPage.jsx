@@ -10,6 +10,9 @@ import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import { Button, EmptyState, Field, Input, Modal, Select, Skeleton, Textarea } from '../components/ui';
 import { useLocalState, uid } from '../lib/localStore';
+import { StickerBadge } from '../components/Stickers';
+
+const ROOM_TRAY = ['ship', 'coffee', 'gem', 'fire'];
 
 const CATEGORIES = ['All', 'Tech & AI', 'Startups', 'Design', 'Indie Hackers'];
 const THEMES = [
@@ -34,6 +37,13 @@ export function roomCategory(group) {
 }
 
 function RoomCard({ group, onlineUsers, isLocal, onJoin }) {
+  const [reactions, setReactions] = useLocalState(`vibeclub_room_stickers_${group._id || 'local'}`, {});
+  function reactSticker(id) {
+    setReactions((c) => {
+      const cur = c[id] || { count: 0, mine: false };
+      return { ...c, [id]: { count: Math.max(0, cur.count + (cur.mine ? -1 : 1)), mine: !cur.mine } };
+    });
+  }
   const memberCount = Number(group.memberCount) || (isLocal ? 1 : 0);
   const myStatus = group.myStatus;
   const cat = roomCategory(group);
@@ -65,6 +75,11 @@ function RoomCard({ group, onlineUsers, isLocal, onJoin }) {
         </div>
         <h3 className="mt-3 line-clamp-1 text-[16px] font-extrabold tracking-tight text-ink">{group.title}</h3>
         <p className="mt-1 line-clamp-2 min-h-10 text-sm leading-relaxed text-muted">{group.description}</p>
+        <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Room stickers">
+          {ROOM_TRAY.map((id) => (
+            <StickerBadge key={id} stickerId={id} count={reactions[id]?.count || 0} active={Boolean(reactions[id]?.mine)} onReact={reactSticker} size={24} />
+          ))}
+        </div>
         <div className="mt-4 flex items-center gap-2">
           {(group.memberPreviews || []).slice(0, 4).map((m) => <span key={m._id} className="-mr-2"><Avatar user={m} size="xs" showOnline /></span>)}
           <span className="flex-1" />

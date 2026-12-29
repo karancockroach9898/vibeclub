@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Bookmark, Check, Copy, Flag, MessageCircle, Mic, MicOff, MonitorUp, Maximize2, Palette, PhoneOff, Radio, Send, Share2, Users, Video, VideoOff, X } from 'lucide-react';
+import { ArrowLeft, Bookmark, Check, Copy, Flag, MessageCircle, Mic, MicOff, MonitorUp, Maximize2, Palette, PhoneOff, Radio, Send, Share2, Smile, Users, Video, VideoOff, X } from 'lucide-react';
+import { StickerArt, STICKERS } from '../components/Stickers';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import JoinGroupModal from '../components/JoinGroupModal';
@@ -94,6 +95,7 @@ export default function GroupRoomPage() {
 
   const [messages, setMessages] = useState([]);
   const [chatText, setChatText] = useState('');
+  const [showStickerTray, setShowStickerTray] = useState(false);
   const [chatError, setChatError] = useState('');
   const [socketReady, setSocketReady] = useState(false);
   const [typingUsers, setTypingUsers] = useState([]);
@@ -1063,10 +1065,32 @@ export default function GroupRoomPage() {
                   </div>
                 )}
 
+                {showStickerTray && (
+                  <div className="flex gap-2 overflow-x-auto border-t border-line bg-surface px-3 pb-1 pt-3 no-scrollbar" aria-label="Sticker tray">
+                    {STICKERS.slice(0, 12).map((s) => (
+                      <button
+                        key={s.id} type="button"
+                        onClick={() => setChatText((c) => `${c}${c && !c.endsWith(' ') ? ' ' : ''}${s.emoji} ${s.label}`.slice(0, 2000))}
+                        className="flex shrink-0 flex-col items-center gap-1 rounded-2xl border-2 border-line bg-surface p-2 transition-all hover:-translate-y-0.5 hover:border-accent active:scale-95"
+                        aria-label={`Add sticker ${s.label}`}
+                      >
+                        <StickerArt sticker={s} size={32} />
+                        <span className="whitespace-nowrap font-display text-[10px] font-medium text-ink">{s.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <form
                   onSubmit={handleSendMessage}
                   className="sticky bottom-0 flex gap-2 border-t border-line bg-surface p-3"
                 >
+                  <button
+                    type="button" onClick={() => setShowStickerTray((v) => !v)} aria-pressed={showStickerTray}
+                    aria-label="Toggle sticker tray" title="Stickers"
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-all hover:-translate-y-0.5 active:scale-95 ${showStickerTray ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-ink'}`}
+                  >
+                    <Smile size={19} />
+                  </button>
                   <textarea
                     rows={1}
                     maxLength={2000}

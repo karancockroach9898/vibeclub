@@ -22,15 +22,21 @@ export default function Avatar({ user, size = 'md', showOnline = false, showRing
   const isOnline = showOnline && user?._id && onlineUsers.has(String(user._id));
   const photo = profileMediaUrl(user, 'avatar');
 
+  const ringColor = user?.avatarColor || '#7B61FF';
   const avatar = (
     <span
-      className={`relative inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ring-2 ring-surface ${SIZE_CLASSES[size] || SIZE_CLASSES.md}`}
-      style={{ backgroundColor: user?.avatarColor || '#0F766E' }}
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-full p-[2.5px] ${SIZE_CLASSES[size] || SIZE_CLASSES.md}`}
+      style={{ background: `conic-gradient(from 210deg, ${ringColor}, #FFB020, #FF4D6D, #2D8CFF, ${ringColor})` }}
       aria-label={name}
       title={name}
     >
+    <span
+      className="relative inline-flex h-full w-full items-center justify-center rounded-full font-display font-semibold text-white"
+      style={{ backgroundColor: ringColor }}
+    >
       {initials}
       {photo && <img key={photo} src={photo} alt="" loading={size === 'xl' ? 'eager' : 'lazy'} decoding="async" onError={(event) => { event.currentTarget.style.display = 'none'; }} className="absolute inset-0 h-full w-full rounded-full object-cover" />}
+    </span>
       {user?.profileSticker && ['md', 'lg', 'xl'].includes(size) && <span className={`profile-sticker-badge ${size === 'md' ? 'profile-sticker-small' : ''}`} aria-label="Profile sticker">{user.profileSticker}</span>}
       {isOnline && (
         <span

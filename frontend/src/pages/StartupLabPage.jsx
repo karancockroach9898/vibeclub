@@ -8,6 +8,27 @@ import { useToast } from '../components/Toast';
 import { apiFetch } from '../lib/api';
 import { Button, EmptyState, Field, Input, Modal, Select, Textarea } from '../components/ui';
 import { useLocalState, uid } from '../lib/localStore';
+import { StickerBadge } from '../components/Stickers';
+
+const CONFETTI_COLORS = ['#FF4D6D', '#FFB020', '#2D8CFF', '#10C971', '#7B61FF', '#FFC800'];
+function ConfettiBurst({ burstKey, stickerId = 'party' }) {
+  const pieces = useMemo(() => Array.from({ length: 28 }, (_, i) => ({
+    left: `${(i * 37 + 5) % 96}%`,
+    delay: `${((i * 13) % 40) / 100}s`,
+    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+    round: i % 3 === 0,
+  })), [burstKey]);
+  return (
+    <div key={burstKey} className="pointer-events-none fixed inset-x-0 top-0 z-[90] h-[46vh] overflow-visible" aria-hidden="true">
+      <div className="award-in absolute left-1/2 top-3 -translate-x-1/2">
+        <StickerBadge stickerId={stickerId} size={34} />
+      </div>
+      {pieces.map((p, i) => (
+        <span key={i} className="confetti-piece" style={{ left: p.left, background: p.color, animationDelay: p.delay, borderRadius: p.round ? '50%' : '3px' }} />
+      ))}
+    </div>
+  );
+}
 
 const TOOLS = [
   { id: 'ideas', label: 'Idea Generator', desc: 'Skills + budget → structured ideas', icon: Lightbulb, tile: 'tool-tile-green' },
@@ -103,6 +124,11 @@ export default function StartupLabPage() {
   const [ideaModal, setIdeaModal] = useState(false);
   const [ideaForm, setIdeaForm] = useState({ title: '', problem: '', audience: '', revenue: '', difficulty: 'Medium', notes: '' });
   const [selectedIdea, setSelectedIdea] = useState(null);
+  const [award, setAward] = useState(null);
+  function celebrate(stickerId = 'party') {
+    setAward({ stickerId, key: Date.now() });
+    window.setTimeout(() => setAward(null), 2400);
+  }
 
   // Idea generator inputs
   const [gen, setGen] = useState({ skills: '', interests: '', budget: '₹0–₹10k' });
@@ -151,7 +177,9 @@ export default function StartupLabPage() {
 
   function toggleTask(stageId, text) {
     const key = `${stageId}:${text}`;
-    setRoadmap((c) => ({ ...c, done: { ...(c.done || {}), [key]: !(c.done?.[key]) } }));
+    const willDone = !roadmap.done?.[key];
+    setRoadmap((c) => ({ ...c, done: { ...(c.done || {}), [key]: willDone } }));
+    if (willDone) celebrate('nailed');
   }
   function addCustomTask(e) {
     e.preventDefault();
@@ -174,6 +202,7 @@ export default function StartupLabPage() {
   function saveIdea(idea) {
     setIdeas((c) => [{ id: uid(), ...idea, notes: idea.notes || '', createdAt: new Date().toISOString() }, ...c]);
     toast('Saved to My Ideas.', 'success');
+    celebrate('gem');
     setTool('ideas');
     document.getElementById('my-ideas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -245,6 +274,7 @@ export default function StartupLabPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-5 md:py-6">
+      {award && <ConfettiBurst burstKey={award.key} stickerId={award.stickerId} />}
       {/* Tools hub */}
       <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5" aria-label="Startup tools">
         <div className="flex items-center justify-between gap-3">
