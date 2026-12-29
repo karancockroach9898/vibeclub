@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
-  BookOpen,
   ChevronDown,
+  Compass,
   Download,
   House,
   LogOut,
   Menu,
+  MessageCircle,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -26,16 +27,7 @@ import { MobileInstallBanner, useInstallPrompt } from './InstallPrompt';
 import Avatar from './Avatar';
 import NotificationBell from './NotificationBell';
 import { Button } from './ui';
-
-function BrandMark({ size = 'md' }) {
-  const dimension = size === 'sm' ? 'h-7 w-7' : 'h-8 w-8';
-  return (
-    <svg aria-hidden="true" viewBox="0 0 34 34" className={`${dimension} shrink-0`} fill="none">
-      <rect x="1" y="1" width="32" height="32" rx="11" fill="currentColor" className="text-accent" />
-      <path d="m8 12 4.1 11h2.1L17 16.4 19.8 23h2.1L26 12h-2.6l-2.4 7.3-2.9-7.3h-2.2l-2.9 7.3L10.6 12H8Z" fill="white" />
-    </svg>
-  );
-}
+import BrandMark from './BrandMark';
 
 function NavItem({ to, label, icon: Icon, onClick, end = false, unread = 0 }) {
   return (
@@ -226,48 +218,56 @@ export default function Navbar({ collapsed = false, onToggleSidebar }) {
         </aside>
       )}
 
-      <header className="mobile-header sticky top-0 z-header border-b border-line bg-surface/90 backdrop-blur-xl md:hidden">
-        <div className="flex h-[54px] items-center justify-between px-4">
-          <Link to={user ? '/explore' : '/'} className="flex items-center gap-2 text-ink">
+      <header className="mobile-header sticky top-0 z-header border-b border-line bg-surface md:hidden">
+        <div className="flex items-center gap-2 px-4 py-2.5">
+          <Link to={user ? '/' : '/'} aria-label="VibeClub home" className="shrink-0">
             <BrandMark size="sm" />
-            <span className="text-[17px] font-bold tracking-[-0.045em]">VibeClub</span>
           </Link>
-          <div className="flex items-center gap-1">
-            {user && <NotificationBell align="right" />}
-            <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation menu" title="Menu" aria-expanded={mobileMenuOpen} className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink">
-              <Menu size={19} strokeWidth={1.75} />
-            </button>
-          </div>
+          <button type="button" onClick={openCommandPalette} aria-label="Search VibeClub" className="search-pill min-w-0 flex-1">
+            <Search size={17} strokeWidth={1.75} aria-hidden="true" />
+            <span className="truncate">Search</span>
+          </button>
+          {user && <NotificationBell align="right" />}
+          <button type="button" onClick={createGroup} aria-label="Create a room" title="Create a room" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-opacity hover:opacity-90">
+            <Plus size={20} strokeWidth={1.9} />
+          </button>
+          <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation menu" title="Menu" aria-expanded={mobileMenuOpen} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-[#F8F9FA] hover:text-ink">
+            <Menu size={19} strokeWidth={1.75} />
+          </button>
         </div>
         <MobileInstallBanner />
       </header>
 
-      <nav aria-label="Main navigation" className="mobile-tabbar pb-safe fixed inset-x-0 bottom-0 z-header border-t border-line bg-surface/95 backdrop-blur-xl md:hidden">
-        <div className="mx-auto flex h-[62px] max-w-lg items-center justify-around px-2">
-          <NavLink to="/explore" end className={({ isActive }) => `mobile-tab flex h-full flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-accent' : 'text-muted'}`} aria-label="Explore" title="Explore">
-            <House size={20} strokeWidth={1.75} /><span>Explore</span>
+      <nav aria-label="Main navigation" className="mobile-tabbar pb-safe fixed inset-x-0 bottom-0 z-header border-t border-[#ECEEF2] bg-surface md:hidden">
+        <div className="mx-auto flex h-[64px] max-w-[430px] items-stretch justify-around px-2">
+          <NavLink to="/" end className={({ isActive }) => `mobile-tab flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-[#7357FF]' : 'text-[#8E8E93]'}`} aria-label="Home" title="Home">
+            <House size={22} strokeWidth={1.75} /><span>Home</span>
           </NavLink>
-          <button onClick={openCommandPalette} aria-label="Search" title="Search" className="mobile-tab flex h-full flex-1 flex-col items-center justify-center gap-1 text-muted hover:text-ink">
-            <Search size={20} strokeWidth={1.75} /><span>Search</span>
-          </button>
-          <button onClick={createGroup} aria-label="Create a room" title="Create a room" className="mobile-tab flex h-full flex-1 flex-col items-center justify-center gap-1 text-accent">
-            <span className="mobile-create flex h-9 w-9 items-center justify-center rounded-[13px] bg-accent text-white shadow-sm transition-transform hover:bg-accent-hover active:scale-95">
+          <NavLink to="/explore" className={({ isActive }) => `mobile-tab flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-[#7357FF]' : 'text-[#8E8E93]'}`} aria-label="Discover" title="Discover">
+            <Compass size={22} strokeWidth={1.75} /><span>Discover</span>
+          </NavLink>
+          <button onClick={createGroup} aria-label="Create a room" title="Create a room" className="mobile-tab flex flex-1 flex-col items-center justify-center gap-1 text-[#8E8E93]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-[14px] bg-[#7357FF] text-white active:opacity-90">
               <Plus size={20} strokeWidth={1.9} />
             </span>
             <span>Create</span>
           </button>
-          <NavLink to="/articles" className={({ isActive }) => `mobile-tab flex h-full flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-accent' : 'text-muted'}`} aria-label="Articles" title="Articles">
-            <BookOpen size={20} strokeWidth={1.75} /><span>Articles</span>
+          <NavLink to={user ? '/messages' : '/auth'} className={({ isActive }) => `mobile-tab relative flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-[#7357FF]' : 'text-[#8E8E93]'}`} aria-label="Messages" title="Messages">
+            <span className="relative">
+              <MessageCircle size={22} strokeWidth={1.75} />
+              {unreadDirect > 0 && <span className="absolute -right-2.5 -top-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#FF3B30] px-1 text-[10px] font-bold text-white">{unreadDirect > 99 ? '99+' : unreadDirect}</span>}
+            </span>
+            <span>Messages</span>
           </NavLink>
-          <NavLink to={user ? '/profile' : '/auth'} className={({ isActive }) => `mobile-tab flex h-full flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-accent' : 'text-muted'}`} aria-label="Profile" title="Profile">
-            <UserRound size={20} strokeWidth={1.75} /><span>Profile</span>
+          <NavLink to={user ? '/profile' : '/auth'} className={({ isActive }) => `mobile-tab flex flex-1 flex-col items-center justify-center gap-1 ${isActive ? 'text-[#7357FF]' : 'text-[#8E8E93]'}`} aria-label="Profile" title="Profile">
+            <UserRound size={22} strokeWidth={1.75} /><span>Profile</span>
           </NavLink>
         </div>
       </nav>
 
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-drawer md:hidden">
-          <button type="button" aria-label="Close navigation menu" onClick={closeDrawer} className="absolute inset-0 bg-black/35 backdrop-blur-[2px]" />
+          <button type="button" aria-label="Close navigation menu" onClick={closeDrawer} className="absolute inset-0 bg-black/35" />
           <aside data-mobile-drawer role="dialog" aria-modal="true" aria-label="Navigation menu" className="absolute inset-y-0 left-0 flex w-[min(330px,88vw)] flex-col border-r border-line bg-surface p-4 shadow-popover">
             <div className="flex items-center justify-between border-b border-line pb-4">
               <Link to={user ? '/explore' : '/'} onClick={closeDrawer} className="flex items-center gap-2.5 text-ink">

@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, BookOpen, Eye, EyeOff, MessageCircle, UsersRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import BrandMark from '../components/BrandMark';
 
 const COMMUNITY_PILLARS = [
-  { icon: UsersRound, title: 'Find your circle', detail: 'Small rooms built around shared momentum.' },
-  { icon: MessageCircle, title: 'Build in the open', detail: 'Trade feedback and keep each other moving.' },
-  { icon: BookOpen, title: 'Share what you learn', detail: 'Turn the messy middle into useful notes.' },
+  { icon: UsersRound, tone: 'settings-badge-mint', title: 'Find your circle', detail: 'Small rooms built around shared momentum.' },
+  { icon: MessageCircle, tone: 'settings-badge-sky', title: 'Build in the open', detail: 'Trade feedback and keep each other moving.' },
+  { icon: BookOpen, tone: 'settings-badge-lavender', title: 'Share what you learn', detail: 'Turn the messy middle into useful notes.' },
 ];
 
 export default function AuthPage() {
@@ -64,17 +65,15 @@ export default function AuthPage() {
   return (
     <div className="mx-auto max-w-[1050px] px-4 py-6 sm:px-7 sm:py-10">
       <div className="mb-5 flex items-center gap-2.5 px-1 md:hidden">
-        <span className="flex h-8 w-8 items-center justify-center rounded-[11px] bg-accent text-sm font-bold text-white">V</span>
+        <BrandMark size="sm" />
         <span className="text-sm font-bold tracking-tight text-ink">VibeClub</span>
       </div>
-      <div className="grid overflow-hidden rounded-[26px] border border-line bg-surface shadow-card md:min-h-[640px] md:grid-cols-[0.95fr_1.05fr]">
+      <div className="grid overflow-hidden rounded-[18px] border border-line bg-surface md:min-h-[640px] md:grid-cols-[0.95fr_1.05fr]">
         <aside className="auth-artwork relative hidden flex-col justify-between overflow-hidden p-9 md:flex lg:p-11">
           <div className="relative z-10 flex items-center gap-3 text-ink">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-accent text-base font-bold text-white">V</span>
+            <BrandMark />
             <span className="text-lg font-bold tracking-tight">VibeClub</span>
           </div>
-          <div className="auth-artwork-orbit absolute -right-24 top-20 h-80 w-80 rounded-full border border-accent/20" aria-hidden="true" />
-          <div className="auth-artwork-orbit absolute -right-10 top-32 h-52 w-52 rounded-full border border-accent/20" aria-hidden="true" />
           <div className="relative z-10 max-w-md">
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">For the people who make things</p>
             <h1 className="mt-4 text-4xl font-bold leading-[1.08] tracking-[-0.05em] text-ink lg:text-[46px]">
@@ -85,14 +84,13 @@ export default function AuthPage() {
             </p>
           </div>
           <div className="relative z-10 space-y-4">
-            {COMMUNITY_PILLARS.map(({ icon: Icon, title, detail }) => (
+            {COMMUNITY_PILLARS.map(({ icon: Icon, tone, title, detail }) => (
               <div key={title} className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface/70 text-accent"><Icon size={16} strokeWidth={1.75} /></span>
+                <span className={`settings-badge ${tone} mt-0.5`}><Icon size={16} strokeWidth={1.75} /></span>
                 <div><p className="text-xs font-semibold text-ink">{title}</p><p className="mt-0.5 text-[11px] leading-5 text-muted">{detail}</p></div>
               </div>
             ))}
           </div>
-          <span className="absolute -bottom-28 -left-20 h-64 w-64 rounded-full bg-[#34796C]/10 blur-2xl" aria-hidden="true" />
         </aside>
 
         <section className="flex items-center justify-center p-5 sm:p-8 md:p-10 lg:p-14">
@@ -195,7 +193,7 @@ export default function AuthPage() {
                 </>
               )}
 
-              <button type="submit" disabled={submitting} className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-wait disabled:opacity-60">
+              <button type="submit" disabled={submitting} className="mt-1 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-wait disabled:opacity-60">
                 {submitting ? 'One moment…' : mode === 'login' ? 'Log in to VibeClub' : 'Create your account'}
                 {!submitting && <ArrowRight size={16} strokeWidth={1.8} />}
               </button>

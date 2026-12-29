@@ -17,7 +17,7 @@ export default function Tabs({ items, active, onChange, label = 'Sections', clas
   }
 
   return (
-    <div role="tablist" aria-label={label} className={cx('flex items-center gap-1 overflow-x-auto rounded-xl border border-line bg-canvas p-1', className)}>
+    <div role="tablist" aria-label={label} className={cx('no-scrollbar flex items-center gap-1 overflow-x-auto py-0.5', className)}>
       {items.map((item, index) => {
         const selected = item.id === active;
         const Icon = item.icon;
@@ -31,14 +31,11 @@ export default function Tabs({ items, active, onChange, label = 'Sections', clas
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={cx(
-              'inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors',
-              selected ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
-            )}
+            className={cx('filter-chip', selected && 'is-active')}
           >
             {Icon && <Icon size={14} strokeWidth={1.8} />}
             <span>{item.label}</span>
-            {item.count !== undefined && <span className="font-mono text-[10px] text-subtle">{item.count}</span>}
+            {item.count !== undefined && <span className="text-[11px] font-medium text-muted">{item.count}</span>}
           </button>
         );
       })}

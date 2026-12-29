@@ -6,12 +6,9 @@ export async function downloadBuilderCard(user) {
   canvas.height = 720;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas unavailable');
-  const gradient = ctx.createLinearGradient(0, 0, 1200, 720);
-  gradient.addColorStop(0, '#28204f');
-  gradient.addColorStop(1, '#6550c9');
-  ctx.fillStyle = gradient;
+  ctx.fillStyle = '#7357FF';
   ctx.fillRect(0, 0, 1200, 720);
-  ctx.fillStyle = '#d6caff';
+  ctx.fillStyle = '#EDE9FF';
   ctx.font = '600 24px system-ui';
   ctx.fillText('VIBECLUB / BUILDER CARD', 64, 62);
   const photo = profileMediaUrl(user, 'avatar');
@@ -43,7 +40,7 @@ export async function downloadBuilderCard(user) {
   ctx.fillStyle = '#fff';
   ctx.font = '700 54px system-ui';
   ctx.fillText(user.name || 'Builder', 64, 322, 1060);
-  ctx.fillStyle = '#d6caff';
+  ctx.fillStyle = '#EDE9FF';
   ctx.font = '500 28px system-ui';
   ctx.fillText([user.roleBadge || 'Builder', user.location].filter(Boolean).join(' · '), 64, 370, 1060);
   ctx.fillStyle = '#fff';
@@ -52,7 +49,7 @@ export async function downloadBuilderCard(user) {
   ctx.font = '400 30px system-ui';
   ctx.fillText(user.currentlyBuilding || 'Exploring new ideas', 64, 497, 1060);
   const skills = Array.isArray(user.skills) ? user.skills : String(user.skills || '').split(',');
-  ctx.fillStyle = '#d6caff';
+  ctx.fillStyle = '#EDE9FF';
   ctx.font = '500 24px system-ui';
   ctx.fillText(skills.map((s) => s.trim()).filter(Boolean).slice(0, 6).join('  •  '), 64, 582, 1060);
   ctx.fillText(user.profileSticker || '', 1060, 85);

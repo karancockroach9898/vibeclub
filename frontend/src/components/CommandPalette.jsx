@@ -193,12 +193,12 @@ export default function CommandPalette() {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-start justify-center bg-black/55 px-3 pt-[12vh] backdrop-blur-sm" onMouseDown={() => setOpen(false)}>
+    <div className="fixed inset-0 z-[90] flex items-start justify-center bg-black/55 px-3 pt-[12vh]" onMouseDown={() => setOpen(false)}>
       <section
         role="dialog"
         aria-modal="true"
         aria-label="Quick search"
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-elevated shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-[18px] border border-line bg-elevated shadow-popover"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-line px-4">

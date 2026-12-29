@@ -1,10 +1,10 @@
 import { roomArtUrl } from '../lib/roomAppearance';
 
 const PALETTES = [
-  { base: '#E8E7F2', accent: '#5146E5', soft: '#B9B7D9', highlight: '#D5A77A', ink: '#29264B' },
-  { base: '#E4EEE9', accent: '#34796C', soft: '#A8C9BB', highlight: '#D6B87D', ink: '#1F403B' },
-  { base: '#F3E7DC', accent: '#A45D3B', soft: '#E3BFA4', highlight: '#C4A45E', ink: '#4B3028' },
-  { base: '#E5EBF0', accent: '#4B6681', soft: '#AFC2D1', highlight: '#D2B27C', ink: '#253B50' },
+  { base: '#F1EDFF', accent: '#7357FF', soft: '#D9D0FF', highlight: '#FFC53D', ink: '#111827' },
+  { base: '#E6F9F0', accent: '#10B981', soft: '#A7EACC', highlight: '#FFC53D', ink: '#111827' },
+  { base: '#FFEAF0', accent: '#F43F5E', soft: '#FFC0CF', highlight: '#FFC53D', ink: '#111827' },
+  { base: '#E8F2FF', accent: '#3B82F6', soft: '#B9D6FF', highlight: '#FFC53D', ink: '#111827' },
 ];
 
 function getArtworkIndex(group) {
@@ -31,10 +31,6 @@ export default function GroupArtwork({ group, className = '' }) {
         '--art-ink': palette.ink,
       }}
     >
-      <div
-        className="absolute inset-0"
-        style={{ backgroundImage: 'radial-gradient(ellipse at 76% 18%, rgba(255,255,255,.8), transparent 42%), linear-gradient(135deg, var(--art-base), var(--art-soft))' }}
-      />
       {index === 0 && (
         <svg viewBox="0 0 600 190" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
           <circle cx="448" cy="96" r="95" fill="var(--art-accent)" opacity=".12" />
@@ -74,7 +70,6 @@ export default function GroupArtwork({ group, className = '' }) {
           <circle cx="369" cy="83" r="8" fill="var(--art-base)" opacity=".82" />
         </svg>
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-white/10" />
     </div>
   );
 }

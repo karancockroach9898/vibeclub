@@ -5,6 +5,7 @@ const SIZE_CLASSES = {
   xs: 'h-7 w-7 text-[10px]',
   sm: 'h-8 w-8 text-xs',
   md: 'h-10 w-10 text-sm',
+  feed: 'h-[42px] w-[42px] text-sm',
   lg: 'h-16 w-16 text-xl',
   xl: 'h-[84px] w-[84px] text-3xl',
 };
@@ -33,7 +34,7 @@ export default function Avatar({ user, size = 'md', showOnline = false, showRing
       {user?.profileSticker && ['md', 'lg', 'xl'].includes(size) && <span className={`profile-sticker-badge ${size === 'md' ? 'profile-sticker-small' : ''}`} aria-label="Profile sticker">{user.profileSticker}</span>}
       {isOnline && (
         <span
-          className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-emerald-500"
+          className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-active"
           aria-label="Online"
         />
       )}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { MessageCircle, Newspaper, Plus, Radio, Video } from 'lucide-react';
+import { BookOpen, MessageCircle, Newspaper, Phone, Plus, Radio, Users, Video } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import Avatar from '../components/Avatar';
@@ -9,12 +10,14 @@ import { Button, EmptyState } from '../components/ui';
 import { PeopleList } from './SocialPage';
 
 const SHORTCUTS = [
-  ['Create room', '/rooms/create', Plus],
-  ['Join rooms', '/rooms', Radio],
-  ['Voice calls', '/calls', Radio],
-  ['Video calls', '/video', Video],
-  ['Messages', '/messages', MessageCircle],
-  ['News', '/news', Newspaper],
+  ['Create', '/rooms/create', Plus, 'tool-tile-green'],
+  ['Rooms', '/rooms', Radio, 'tool-tile-blue'],
+  ['Voice', '/calls', Phone, 'tool-tile-purple'],
+  ['Video', '/video', Video, 'tool-tile-coral'],
+  ['Messages', '/messages', MessageCircle, 'tool-tile-teal'],
+  ['Articles', '/articles', BookOpen, 'tool-tile-amber'],
+  ['People', '/people', Users, 'tool-tile-purple'],
+  ['News', '/news', Newspaper, 'tool-tile-blue'],
 ];
 
 export default function DashboardPage() {
@@ -56,22 +59,38 @@ export default function DashboardPage() {
     );
   }
 
-  return <div className="mx-auto max-w-[1400px] space-y-7 px-4 py-6 sm:px-7 xl:px-10">
-    <header className="flex flex-wrap items-center gap-4 rounded-3xl border border-line bg-surface p-6 shadow-card">
-      <Avatar user={user} size="xl" showOnline />
-      <div className="min-w-0 flex-1">
-        <p className="brief-eyebrow">Your workspace</p>
-        <h1 className="text-display-md font-bold text-ink">Welcome, {user.name.split(' ')[0]}</h1>
-        <p className="mt-1 text-sm text-muted">Your communities and conversations, in one place.</p>
+  return <div className="app-frame app-frame-wide space-y-4 px-4 py-4 md:py-6">
+    <header className="rounded-[18px] border border-line bg-surface p-5">
+      <div className="flex items-center gap-3">
+        <Avatar user={user} size="feed" showOnline />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg font-bold tracking-tight text-ink">Welcome, {user.name.split(' ')[0]}</h1>
+          <p className="mt-0.5 truncate text-[13px] text-muted">{user.roleBadge || user.role || 'Builder'} · Your communities and conversations</p>
+        </div>
+        <Button to="/profile" variant="secondary" size="sm">Profile</Button>
       </div>
-      <Button to="/profile" variant="secondary" size="sm" rightIcon={<Plus size={15} className="rotate-45" />}>Your profile</Button>
+      <div className="mt-5 grid grid-cols-3 gap-2 border-t border-[#F1F2F6] pt-4 text-center">
+        {[[Radio, rooms.length, 'Rooms'], [Users, people.length, 'People'], [MessageCircle, conversations.length, 'Chats']].map(([Icon, value, label]) => (
+          <div key={label} className="flex flex-col items-center gap-1">
+            <Icon size={18} strokeWidth={1.75} className="text-muted" aria-hidden="true" />
+            <strong className="text-[15px] font-bold text-ink">{value}</strong>
+            <span className="text-xs font-medium text-muted">{label}</span>
+          </div>
+        ))}
+      </div>
+      <Button to="/rooms/create" size="lg" fullWidth className="mt-4" leftIcon={<Plus size={18} strokeWidth={1.9} />}>Create a room</Button>
     </header>
 
-    <div className="flex flex-wrap gap-2">
-      {SHORTCUTS.map(([label, path, Icon]) => (
-        <Button key={path} to={path} variant="secondary" size="sm" leftIcon={<Icon size={16} />}>{label}</Button>
-      ))}
-    </div>
+    <section aria-label="Tools" className="rounded-[18px] border border-line bg-surface p-4">
+      <div className="grid grid-cols-4 gap-1">
+        {SHORTCUTS.map(([label, path, Icon, tileClass]) => (
+          <Link key={label} to={path} className="tool-tile">
+            <span className={`tool-tile-icon ${tileClass}`}><Icon size={22} strokeWidth={1.9} aria-hidden="true" /></span>
+            <span>{label}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
     {error && <p role="status" className="text-sm text-muted">{error}</p>}
 
     <BuilderBrief />

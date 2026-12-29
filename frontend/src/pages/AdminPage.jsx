@@ -345,7 +345,7 @@ export default function AdminPage() {
                               onClick={() => setConfirmTarget({ kind: 'ban', targetUser: u })}
                               className={`rounded-md px-2.5 py-1 text-xs font-medium ${
                                 u.isBanned
-                                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                  ? 'bg-success text-white hover:opacity-90'
                                   : 'bg-danger-strong text-white hover:bg-danger-strong-hover'
                               }`}
                             >

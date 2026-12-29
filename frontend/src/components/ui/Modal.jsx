@@ -75,7 +75,7 @@ export default function Modal({
 
   return createPortal(
     <div
-      className="ui-fade-in fixed inset-0 z-modal flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="ui-fade-in fixed inset-0 z-modal flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
       onMouseDown={(event) => {
         if (dismissible && event.target === event.currentTarget) onClose?.();
       }}

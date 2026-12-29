@@ -6,6 +6,7 @@ const TONES = {
   success: 'bg-success/12 text-success',
   warning: 'bg-warning/15 text-warning',
   danger: 'bg-danger-soft text-danger',
+  notification: 'bg-[#FF3B30] text-white',
 };
 
 const SIZES = {

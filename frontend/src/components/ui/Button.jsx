@@ -4,19 +4,19 @@ import cx from './cx';
 import Spinner from './Spinner';
 
 const VARIANTS = {
-  primary: 'bg-accent text-accent-ink hover:bg-accent-hover shadow-sm',
-  secondary: 'border border-line bg-surface text-ink hover:border-accent hover:text-accent',
-  ghost: 'text-muted hover:bg-canvas hover:text-ink',
-  subtle: 'bg-accent-soft text-accent hover:bg-accent-soft/75',
+  primary: 'bg-accent text-accent-ink hover:bg-accent-hover active:opacity-90',
+  secondary: 'border border-line bg-surface text-ink hover:bg-[#F8F9FA]',
+  ghost: 'text-muted hover:bg-[#F8F9FA] hover:text-ink',
+  subtle: 'bg-accent-soft text-accent hover:opacity-90',
   danger: 'bg-danger-strong text-white hover:bg-danger-strong-hover',
   'danger-outline': 'border border-danger/40 text-danger hover:bg-danger-soft',
 };
 
 const SIZES = {
-  sm: 'min-h-8 rounded-lg px-3 text-xs gap-1.5',
-  md: 'min-h-10 rounded-xl px-4 text-sm gap-2',
-  lg: 'min-h-12 rounded-xl px-5 text-sm gap-2',
-  icon: 'h-9 w-9 rounded-xl justify-center',
+  sm: 'min-h-8 rounded-full px-3.5 text-xs gap-1.5',
+  md: 'min-h-10 rounded-full px-4 text-sm gap-2',
+  lg: 'min-h-[46px] rounded-full px-5 text-[15px] gap-2',
+  icon: 'h-9 w-9 rounded-full justify-center',
 };
 
 const Button = forwardRef(function Button(

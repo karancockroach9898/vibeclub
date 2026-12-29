@@ -202,8 +202,8 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="profile-page mx-auto max-w-5xl px-4 py-6 sm:py-10">
-      <header className="overflow-hidden rounded-[24px] border border-line bg-surface shadow-card">
+    <div className="profile-page app-frame app-frame-wide px-4 py-4 md:py-6">
+      <header className="overflow-hidden rounded-[18px] border border-line bg-surface">
         <ProfileCover user={{ ...user, ...form }} className="relative h-36 sm:h-48" />
         <div className="px-5 pb-5 sm:px-7 sm:pb-7">
           <div className="-mt-10 flex items-end justify-between gap-3">
@@ -240,8 +240,8 @@ export default function ProfilePage() {
           <div className="mt-5 grid grid-cols-3 border-y border-line py-4">
             {[['Rooms created', createdGroupsCount], ['Articles', articles.length], ['Saved items', savedGroupItems.length + savedArticleItems.length]].map(([label, count]) => (
               <div key={label} className="px-2 text-center first:border-r first:border-line last:border-l last:border-line">
-                <p className="font-mono text-lg font-semibold text-ink sm:text-xl">{count}</p>
-                <p className="mt-1 text-[10px] font-medium uppercase tracking-wide text-muted">{label}</p>
+                <p className="text-xl font-bold tracking-tight text-ink">{count}</p>
+                <p className="mt-1 text-[12px] font-medium text-muted">{label}</p>
               </div>
             ))}
           </div>
@@ -268,7 +268,7 @@ export default function ProfilePage() {
       {error && !editing && <p role="alert" className="mt-4 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) cancelEdit(); }}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) cancelEdit(); }}>
           <div ref={editDialogRef} role="dialog" aria-modal="true" aria-labelledby="edit-profile-title" className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-line bg-elevated p-5 pb-safe shadow-popover sm:rounded-3xl sm:p-7">
             <div className="mb-5 flex items-center justify-between">
               <div><h2 id="edit-profile-title" className="text-xl font-bold tracking-tight text-ink">Edit your profile</h2><p className="mt-1 text-xs text-muted">Make it easier for the right builders to find you.</p></div>
@@ -341,7 +341,7 @@ export default function ProfilePage() {
 
         {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
         <div className="mt-5 flex justify-end">
-          <button type="submit" disabled={saving || preparingPhoto} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
+          <button type="submit" disabled={saving || preparingPhoto} className="inline-flex min-h-[46px] items-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50">
             {saving ? 'Saving...' : 'Save profile'}
           </button>
         </div>

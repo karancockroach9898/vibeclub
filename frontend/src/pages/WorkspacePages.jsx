@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Bell, Bookmark, BookmarkCheck, CheckCheck, Newspaper, RefreshCw, Search, Video } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bell, Bookmark, BookmarkCheck, CheckCheck, ChevronRight, Mic, MonitorSmartphone, Newspaper, Palette, RefreshCw, Search, Sun, Video } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../components/Toast';
@@ -332,7 +332,7 @@ export function SettingsPage() {
   const { user } = useAuth();
   const [devices, setDevices] = useState([]);
   const [deviceError, setDeviceError] = useState('');
-  const [accent, setAccent] = useState(() => localStorage.getItem('vibeclub_accent') || '#5546db');
+  const [accent, setAccent] = useState(() => localStorage.getItem('vibeclub_accent') || '#7357FF');
   async function discoverDevices() {
     try { setDevices(await navigator.mediaDevices.enumerateDevices()); setDeviceError(''); }
     catch { setDeviceError('Device list unavailable in this browser.'); }
@@ -341,22 +341,28 @@ export function SettingsPage() {
     setAccent(value); localStorage.setItem('vibeclub_accent', value);
     window.dispatchEvent(new Event('vibeclub:accent'));
   }
-  return <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-7">
+  return <div className="app-frame space-y-4 px-4 py-4 md:py-6">
     <PageHeader eyebrow="Preferences" title="Settings" description="Personalize appearance and choose your media devices." />
-    <Card padded className="space-y-3">
-      <div><h2 className="text-base font-bold text-ink">Appearance</h2><p className="text-xs text-muted">Choose how VibeClub looks on this device.</p></div>
-      <div className="flex flex-wrap gap-2">
-        {['light', 'dark', 'system'].map((option) => (
-          <Button key={option} variant={theme === option ? 'primary' : 'secondary'} size="sm" aria-pressed={theme === option} onClick={() => setTheme(option)}>
-            {option.charAt(0).toUpperCase() + option.slice(1)}
-          </Button>
-        ))}
+    <section aria-label="Appearance" className="settings-group">
+      <div className="settings-row">
+        <span className="settings-badge settings-badge-lavender"><Sun size={17} strokeWidth={1.75} /></span>
+        <span className="flex-1">Appearance</span>
+        <span className="flex gap-1">
+          {['light', 'dark', 'system'].map((option) => (
+            <button key={option} type="button" aria-pressed={theme === option} onClick={() => setTheme(option)} className={`filter-chip ${theme === option ? 'is-active' : ''}`}>
+              {option.charAt(0).toUpperCase() + option.slice(1)}
+            </button>
+          ))}
+        </span>
       </div>
-    </Card>
-    <Card padded className="space-y-3">
-      <div><h2 className="text-base font-bold text-ink">Accent color</h2><p className="text-xs text-muted">Pick a highlight for buttons and active states.</p></div>
-      <div className="flex flex-wrap gap-3">
-        {['#5546db', '#087e79', '#a13f79', '#a34c20'].map((color) => (
+    </section>
+    <section aria-label="Accent color" className="settings-group">
+      <div className="settings-row">
+        <span className="settings-badge settings-badge-coral"><Palette size={17} strokeWidth={1.75} /></span>
+        <span className="flex-1">Accent color</span>
+      </div>
+      <div className="flex flex-wrap gap-3 px-4 pb-4 pt-1">
+        {['#7357FF', '#10B981', '#2D8CFF', '#FF4D6D'].map((color) => (
           <button
             key={color}
             type="button"
@@ -368,34 +374,45 @@ export function SettingsPage() {
           />
         ))}
       </div>
-    </Card>
-    <Card padded className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-base font-bold text-ink">Audio and camera</h2><p className="text-xs text-muted">Select preferred devices for room calls.</p></div>
-        <Button variant="secondary" size="sm" onClick={discoverDevices}>List devices</Button>
+    </section>
+    <section aria-label="Audio and camera" className="settings-group">
+      <div className="settings-row">
+        <span className="settings-badge settings-badge-mint"><Mic size={17} strokeWidth={1.75} /></span>
+        <span className="flex-1">Audio and camera</span>
+        <button type="button" onClick={discoverDevices} className="text-sm font-semibold text-accent">List devices</button>
       </div>
-      {deviceError && <p role="alert" className="text-xs text-danger">{deviceError}</p>}
-      {['audioinput', 'videoinput'].map((kind) => {
-        const storageKey = kind === 'audioinput' ? 'vibeclub_mic_device' : 'vibeclub_camera_device';
-        return (
-          <Field key={kind} label={kind === 'audioinput' ? 'Microphone' : 'Camera'} htmlFor={'device-' + kind}>
-            {({ id }) => (
-              <Select
-                id={id}
-                defaultValue={localStorage.getItem(storageKey) || ''}
-                onChange={(e) => localStorage.setItem(storageKey, e.target.value)}
-              >
-                <option value="">System default</option>
-                {devices.filter((d) => d.kind === kind && d.deviceId !== 'default').map((d, i) => (
-                  <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Device ${i + 1}`}</option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        );
-      })}
-    </Card>
-    {user && <Button to="/profile" variant="secondary">Edit profile</Button>}
+      <div className="space-y-3 px-4 pb-4 pt-1">
+        {deviceError && <p role="alert" className="text-xs text-danger">{deviceError}</p>}
+        {['audioinput', 'videoinput'].map((kind) => {
+          const storageKey = kind === 'audioinput' ? 'vibeclub_mic_device' : 'vibeclub_camera_device';
+          return (
+            <Field key={kind} label={kind === 'audioinput' ? 'Microphone' : 'Camera'} htmlFor={'device-' + kind}>
+              {({ id }) => (
+                <Select
+                  id={id}
+                  defaultValue={localStorage.getItem(storageKey) || ''}
+                  onChange={(e) => localStorage.setItem(storageKey, e.target.value)}
+                >
+                  <option value="">System default</option>
+                  {devices.filter((d) => d.kind === kind && d.deviceId !== 'default').map((d, i) => (
+                    <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Device ${i + 1}`}</option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          );
+        })}
+      </div>
+    </section>
+    {user && (
+      <Link to="/profile" className="settings-group flex items-center">
+        <span className="settings-row">
+          <span className="settings-badge settings-badge-sky"><MonitorSmartphone size={17} strokeWidth={1.75} /></span>
+          <span className="flex-1">Edit profile</span>
+          <ChevronRight size={17} className="text-subtle" aria-hidden="true" />
+        </span>
+      </Link>
+    )}
   </div>;
 }
 

@@ -147,15 +147,15 @@ export default function ExplorePage({ mineOnly = false }) {
   if (mineOnly && !user) return <Navigate to="/auth" replace />;
 
   return (
-    <div className="discovery-page mx-auto max-w-[1440px] px-4 py-6 sm:px-7 sm:py-8 xl:px-10">
+    <div className="discovery-page app-frame app-frame-wide px-4 py-4 md:py-6">
       <DiscoveryHero mineOnly={mineOnly} />
       {!mineOnly && <BuilderBrief />}
 
       {actionError && <p role="alert" className="mb-4 rounded-xl border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">{actionError}</p>}
 
-      <section id="room-discovery" aria-label="Search and filter groups" className="discovery-filters mb-8 rounded-2xl border border-line bg-surface p-3 shadow-card sm:p-4">
+      <section id="room-discovery" aria-label="Search and filter groups" className="discovery-filters mb-4 rounded-[18px] border border-line bg-surface p-3 sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-line bg-canvas px-4 py-3 transition-colors focus-within:border-accent/60 focus-within:bg-surface">
+          <label className="flex min-w-0 flex-1 items-center gap-3 rounded-full bg-[#F2F3F7] px-4 py-3 transition-colors focus-within:bg-white focus-within:ring-2 focus-within:ring-accent/30">
             <Search size={18} className="shrink-0 text-muted" strokeWidth={1.75} />
             <input
               ref={searchRef}
@@ -168,7 +168,7 @@ export default function ExplorePage({ mineOnly = false }) {
             {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="rounded-full p-1 text-muted hover:bg-canvas hover:text-ink"><X size={15} /></button>}
             <kbd className="hidden rounded-md border border-line bg-surface px-2 py-1 font-mono text-[10px] text-muted sm:inline">/</kbd>
           </label>
-          <label className="flex items-center gap-2 rounded-xl border border-line bg-canvas px-3.5 py-3 text-sm text-ink lg:w-48">
+          <label className="flex items-center gap-2 rounded-full bg-[#F2F3F7] px-3.5 py-3 text-sm text-ink lg:w-48">
             <SlidersHorizontal size={16} className="shrink-0 text-muted" strokeWidth={1.75} />
             <span className="shrink-0 text-xs text-muted">Stage</span>
             <select value={stage} onChange={(event) => setStage(event.target.value)} aria-label="Filter by startup stage" className="min-w-0 flex-1 bg-transparent text-sm outline-none">
@@ -179,15 +179,15 @@ export default function ExplorePage({ mineOnly = false }) {
         </div>
         {!mineOnly && (
           <div className="mt-3 flex gap-2 overflow-x-auto border-t border-line pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <button type="button" onClick={() => { setVibeTag(''); setActiveOnly(false); setSavedOnly(false); }} aria-pressed={!vibeTag && !activeOnly && !savedOnly} className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${!vibeTag && !activeOnly && !savedOnly ? 'bg-ink text-surface' : 'text-muted hover:bg-canvas hover:text-ink'}`}>All rooms</button>
+            <button type="button" onClick={() => { setVibeTag(''); setActiveOnly(false); setSavedOnly(false); }} aria-pressed={!vibeTag && !activeOnly && !savedOnly} className={`filter-chip ${!vibeTag && !activeOnly && !savedOnly ? 'is-active' : ''}`}>All rooms</button>
             {VIBES.map(([label, value]) => (
-              <button key={value} type="button" onClick={() => setVibeTag((current) => current === value ? '' : value)} aria-pressed={vibeTag === value} className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${vibeTag === value ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-canvas hover:text-ink'}`}>{label}</button>
+              <button key={value} type="button" onClick={() => setVibeTag((current) => current === value ? '' : value)} aria-pressed={vibeTag === value} className={`filter-chip ${vibeTag === value ? 'is-active' : ''}`}>{label}</button>
             ))}
             <span className="mx-1 my-1 w-px shrink-0 bg-line" aria-hidden="true" />
-            <button type="button" onClick={() => setActiveOnly((current) => !current)} aria-pressed={activeOnly} className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${activeOnly ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-canvas hover:text-ink'}`}>
+            <button type="button" onClick={() => setActiveOnly((current) => !current)} aria-pressed={activeOnly} className={`filter-chip ${activeOnly ? 'is-active' : ''}`}>
               <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-active align-middle" />Active now
             </button>
-            {user && <button type="button" onClick={() => setSavedOnly((current) => !current)} aria-pressed={savedOnly} className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${savedOnly ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-canvas hover:text-ink'}`}>Saved</button>}
+            {user && <button type="button" onClick={() => setSavedOnly((current) => !current)} aria-pressed={savedOnly} className={`filter-chip ${savedOnly ? 'is-active' : ''}`}>Saved</button>}
           </div>
         )}
       </section>

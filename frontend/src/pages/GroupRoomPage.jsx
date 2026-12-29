@@ -846,8 +846,8 @@ export default function GroupRoomPage() {
         <div className="relative">
           <GroupArtwork group={group} className="h-36 sm:h-52" />
           <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3 sm:p-4">
-            <Link to="/explore" aria-label="Back to Explore" title="Back to Explore" className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/40 bg-white/80 text-[#29264B] shadow-sm backdrop-blur-md transition-colors hover:bg-white"><ArrowLeft size={18} strokeWidth={1.75} /></Link>
-            <span className="rounded-lg border border-white/40 bg-white/80 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#29264B] shadow-sm backdrop-blur-md">
+            <Link to="/explore" aria-label="Back to Explore" title="Back to Explore" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-ink transition-colors hover:bg-[#F8F9FA]"><ArrowLeft size={18} strokeWidth={1.75} /></Link>
+            <span className="rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-ink">
               {group.vibeTag || 'Builder room'}
             </span>
           </div>
@@ -876,7 +876,7 @@ export default function GroupRoomPage() {
             <div className="relative">
               <button type="button" aria-label="Share or invite" title="Share or invite" aria-expanded={inviteOpen} onClick={() => setInviteOpen((value) => !value)} className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-canvas hover:text-accent"><Share2 size={18} strokeWidth={1.75} /></button>
               {inviteOpen && (
-                <div className="absolute right-0 top-11 z-20 w-56 rounded-2xl border border-line bg-surface p-2 shadow-lg">
+                <div className="absolute right-0 top-11 z-20 w-56 rounded-2xl border border-line bg-surface p-2 shadow-popover">
                   <button onClick={copyGroupLink} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-ink hover:bg-canvas">{copied ? <Check size={17} /> : <Copy size={17} />}{copied ? 'Copied!' : 'Copy Group Link'}</button>
                   <a href={`https://wa.me/?text=${encodeURIComponent(`Join ${group.title} on VibeClub: ${window.location.origin}/groups/${id}`)}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-ink hover:bg-canvas"><Share2 size={17} />Share on WhatsApp</a>
                   {shareError && <p className="px-3 py-1 text-xs text-danger">{shareError}</p>}
@@ -986,7 +986,7 @@ export default function GroupRoomPage() {
                 )}
               </div>
               <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-muted">
-                <span className={`h-2 w-2 rounded-full ${socketReady ? 'bg-emerald-500' : 'bg-amber-400'}`} />{socketReady ? 'Live' : 'Connecting'}
+                <span className={`h-2 w-2 rounded-full ${socketReady ? 'bg-active' : 'bg-warning'}`} />{socketReady ? 'Live' : 'Connecting'}
               </span>
             </div>
 
@@ -1028,7 +1028,7 @@ export default function GroupRoomPage() {
                                     })
                                   }
                                   aria-label="Report message"
-                                  className="opacity-0 transition hover:text-red-500 group-hover:opacity-100"
+                                  className="opacity-0 transition hover:text-danger group-hover:opacity-100"
                                 >
                                   <Flag size={14} />
                                 </button>
@@ -1065,7 +1065,7 @@ export default function GroupRoomPage() {
 
                 <form
                   onSubmit={handleSendMessage}
-                  className="sticky bottom-0 flex gap-2 border-t border-line bg-surface/95 p-3 backdrop-blur"
+                  className="sticky bottom-0 flex gap-2 border-t border-line bg-surface p-3"
                 >
                   <textarea
                     rows={1}
@@ -1101,7 +1101,7 @@ export default function GroupRoomPage() {
                     <p className="text-sm font-bold">The voice room</p>
                     <p className="mt-1 text-xs text-white/55">A little face time goes a long way.</p>
                   </div>
-                  <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/75"><span className="pulse-dot h-2 w-2 rounded-full bg-emerald-500" />{callCount} in the room</span>
+                  <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/75"><span className="pulse-dot h-2 w-2 rounded-full bg-active" />{callCount} in the room</span>
                 </div>
                 {mediaError && <p className="mb-4 rounded-xl bg-red-500/15 px-3 py-2 text-xs text-red-200">{mediaError}</p>}
                 {callActive ? (
@@ -1116,11 +1116,11 @@ export default function GroupRoomPage() {
                     <p className="mt-1 max-w-xs text-xs leading-5 text-white/55">Join the live room for a friendly conversation with your group.</p>
                   </div>
                 )}
-                <div className="mx-auto mt-6 flex w-fit items-center justify-center gap-2 rounded-full border border-white/10 bg-white/10 p-2 backdrop-blur-md">
+                <div className="mx-auto mt-6 flex w-fit items-center justify-center gap-2 rounded-full bg-[#23262E] p-2">
                   {callActive && (
                     <>
-                      <button onClick={handleToggleMic} aria-label={micOn ? 'Mute microphone' : 'Unmute microphone'} className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${micOn ? 'bg-white/10 hover:bg-white/20' : 'bg-red-500 text-white'}`}>{micOn ? <Mic size={19} /> : <MicOff size={19} />}</button>
-                      <button onClick={handleToggleCam} disabled={!hasVideoTrack} aria-label={camOn ? 'Turn camera off' : 'Turn camera on'} className={`inline-flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-40 ${camOn ? 'bg-white/10 hover:bg-white/20' : 'bg-red-500 text-white'}`}>{camOn ? <Video size={19} /> : <VideoOff size={19} />}</button>
+                      <button onClick={handleToggleMic} aria-label={micOn ? 'Mute microphone' : 'Unmute microphone'} className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${micOn ? 'bg-white/10 hover:bg-white/20' : 'bg-danger-strong text-white'}`}>{micOn ? <Mic size={19} /> : <MicOff size={19} />}</button>
+                      <button onClick={handleToggleCam} disabled={!hasVideoTrack} aria-label={camOn ? 'Turn camera off' : 'Turn camera on'} className={`inline-flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-40 ${camOn ? 'bg-white/10 hover:bg-white/20' : 'bg-danger-strong text-white'}`}>{camOn ? <Video size={19} /> : <VideoOff size={19} />}</button>
                       <button onClick={handleToggleScreenShare} aria-label={screenSharing ? 'Stop sharing screen' : 'Share screen'} title={screenSharing ? 'Stop sharing screen' : 'Share screen'} aria-pressed={screenSharing} className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${screenSharing ? 'bg-white text-[#09090B]' : 'bg-white/10 hover:bg-white/20'}`}><MonitorUp size={18} strokeWidth={1.75} /></button>
                     </>
                   )}
@@ -1164,7 +1164,7 @@ export default function GroupRoomPage() {
                         <div className="flex gap-2">
                           <button
                             onClick={() => handleRequestDecision(reqItem._id, 'accepted')}
-                            className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                            className="rounded-full bg-success px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
                           >
                             <span className="inline-flex items-center gap-1"><Check size={14} />Accept</span>
                           </button>

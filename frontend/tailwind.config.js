@@ -30,13 +30,20 @@ export default {
         'accent-ink': 'rgb(var(--accent-ink-rgb) / <alpha-value>)',
         'accent-hover': 'rgb(var(--accent-hover-rgb) / <alpha-value>)',
         'accent-soft': 'rgb(var(--accent-soft-rgb) / <alpha-value>)',
+        badge: '#FF3B30',
+        hairline: '#ECEEF2',
+        canvassoft: '#F2F3F7',
+      },
+      maxWidth: {
+        app: '430px',
       },
       opacity: {
         12: '0.12',
       },
       borderRadius: {
-        card: 'var(--radius-card)',
+        card: '18px',
         control: 'var(--radius-control)',
+        squircle: '14px',
       },
       boxShadow: {
         card: 'var(--shadow-card)',
