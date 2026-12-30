@@ -458,15 +458,15 @@ export function MessagesPage() {
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
                         <button type="button" onClick={() => { setReply(message); setEditing(null); }} className="hover:text-accent">Reply</button>
-                        {['👍', '🔥', '❤️', '🎉'].map((emoji) => (
+                        {[{ v: '👍', label: 'Agree' }, { v: '🔥', label: 'Trending' }, { v: '❤️', label: 'Support' }, { v: '🎉', label: 'Milestone' }].map(({ v, label }) => (
                           <button
-                            key={emoji}
+                            key={v}
                             type="button"
-                            aria-label={`React with ${emoji}`}
-                            onClick={() => updateMessage(message, emoji)}
-                            className="rounded-full px-1 transition-colors hover:bg-canvas"
+                            aria-label={`React: ${label}`}
+                            onClick={() => updateMessage(message, v)}
+                            className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold tabular-nums transition-colors hover:border-[#D0D7E2]"
                           >
-                            {emoji}{message.reactions?.filter((r) => r.emoji === emoji).length || ''}
+                            {label}{message.reactions?.filter((r) => r.emoji === v).length ? ` ${message.reactions.filter((r) => r.emoji === v).length}` : ''}
                           </button>
                         ))}
                         {mine && (

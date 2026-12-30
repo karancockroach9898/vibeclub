@@ -10,7 +10,8 @@ import Avatar from './Avatar';
 import NotificationBell from './NotificationBell';
 import BrandMark from './BrandMark';
 import ThemeStudioModal, { ThemesButton } from './ThemeStudio';
-import { StickerBadge } from './Stickers';
+import { RoleBadge, BUILDER_ROLES } from './BuilderBadges';
+import { stickerById } from './Stickers';
 import { loadLocal } from '../lib/localStore';
 
 const openCommandPalette = () => window.dispatchEvent(new Event('vibeclub:command-open'));
@@ -53,9 +54,7 @@ function UserCard({ onNavigate }) {
         <span className="min-w-0 flex-1 text-left">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-[13px] font-bold text-ink">{user.name}</span>
-            {loadLocal('vibeclub_mood_sticker', null)
-              ? <StickerBadge stickerId={loadLocal('vibeclub_mood_sticker', null)} size={20} />
-              : (user.profileSticker ? <span className="text-[13px]" aria-label="Profile sticker">{user.profileSticker}</span> : null)}
+            {(() => { const role = loadLocal('vibeclub_builder_role', null) || (BUILDER_ROLES.includes(user.profileSticker) ? user.profileSticker : null) || (loadLocal('vibeclub_mood_sticker', null) ? stickerById(loadLocal('vibeclub_mood_sticker', null)).label : null); return role ? <RoleBadge>{role}</RoleBadge> : null; })()}
           </span>
           <span className="block truncate text-[11px] text-muted">{user.roleBadge || user.role || 'Builder'}</span>
         </span>

@@ -5,8 +5,6 @@ export default function BrandMark({ size = 'md', stacked = false }) {
     <svg aria-hidden="true" viewBox="0 0 64 64" className={`${dims[size] || dims.md} shrink-0`} fill="none">
       <rect width="64" height="64" rx="16" fill="#FFFFFF" />
       <rect x="8" y="10" width="26" height="20" rx="10" fill="#7357FF" />
-      <ellipse cx="17" cy="16.5" rx="5.5" ry="2.6" fill="#FFFFFF" opacity="0.35" transform="rotate(-14 17 16.5)" />
-      <ellipse cx="41" cy="27.5" rx="5" ry="2.2" fill="#FFFFFF" opacity="0.35" transform="rotate(-14 41 27.5)" />
       <path d="M16 28v7l8-6" fill="#7357FF" />
       <circle cx="17" cy="20" r="2.4" fill="#fff" /><circle cx="25" cy="20" r="2.4" fill="#fff" />
       <rect x="32" y="22" width="24" height="18" rx="9" fill="#2D8CFF" />

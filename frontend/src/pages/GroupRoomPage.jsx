@@ -1066,16 +1066,16 @@ export default function GroupRoomPage() {
                 )}
 
                 {showStickerTray && (
-                  <div className="flex gap-2 overflow-x-auto border-t border-line bg-surface px-3 pb-1 pt-3 no-scrollbar" aria-label="Sticker tray">
+                  <div className="flex gap-2 overflow-x-auto border-t border-line bg-surface px-3 pb-1 pt-3 no-scrollbar" aria-label="Quick reactions">
                     {STICKERS.slice(0, 12).map((s) => (
                       <button
                         key={s.id} type="button"
-                        onClick={() => setChatText((c) => `${c}${c && !c.endsWith(' ') ? ' ' : ''}${s.emoji} ${s.label}`.slice(0, 2000))}
-                        className="flex shrink-0 flex-col items-center gap-1 rounded-2xl border-2 border-line bg-surface p-2 transition-all hover:-translate-y-0.5 hover:border-accent active:scale-95"
-                        aria-label={`Add sticker ${s.label}`}
+                        onClick={() => setChatText((c) => `${c}${c && !c.endsWith(' ') ? ' ' : ''}${s.label}`.slice(0, 2000))}
+                        className="flex shrink-0 flex-col items-center gap-1 rounded-xl border border-line bg-surface p-2 transition-colors hover:border-[#D0D7E2] active:scale-[0.98]"
+                        aria-label={`Insert reaction: ${s.label}`}
                       >
                         <StickerArt sticker={s} size={32} />
-                        <span className="whitespace-nowrap font-display text-[10px] font-medium text-ink">{s.label}</span>
+                        <span className="whitespace-nowrap text-[10px] font-semibold text-ink">{s.label}</span>
                       </button>
                     ))}
                   </div>
@@ -1086,8 +1086,8 @@ export default function GroupRoomPage() {
                 >
                   <button
                     type="button" onClick={() => setShowStickerTray((v) => !v)} aria-pressed={showStickerTray}
-                    aria-label="Toggle sticker tray" title="Stickers"
-                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-all hover:-translate-y-0.5 active:scale-95 ${showStickerTray ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-ink'}`}
+                    aria-label="Toggle quick reactions" title="Quick reactions"
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors active:scale-[0.98] ${showStickerTray ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-ink'}`}
                   >
                     <Smile size={19} />
                   </button>

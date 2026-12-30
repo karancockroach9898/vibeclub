@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Bookmark, Heart, ImagePlus, MessageCircle, Plus, Send, Share2, Smile, Trash2, X } from 'lucide-react';
 import { StickerBadge, StickerPickerModal } from '../components/Stickers';
+import { RoleBadge, VerifiedBadge } from '../components/BuilderBadges';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 import Avatar from '../components/Avatar';
@@ -9,7 +10,8 @@ import { Button, EmptyState, Field, Input, Modal, Select, Textarea } from '../co
 import { relativeTime, formatCount } from '../utils/format';
 import { useLocalState, uid, loadLocal } from '../lib/localStore';
 
-const FILTERS = ['For You', 'Following', 'Startup Ideas', 'Build Logs', 'Need Help'];
+const FILTERS = ['For You', 'Following', 'Launches', 'Co-Founder Hunt', 'Feedback'];
+const FILTER_CATEGORY = { Launches: ['Startup Ideas', 'Show & Tell'], 'Co-Founder Hunt': ['Need Help'], Feedback: ['Build Logs'] };
 const CATEGORIES = ['Startup Ideas', 'Build Logs', 'Need Help', 'Show & Tell', 'General'];
 const ROLE_COLORS = ['#7B61FF', '#2D8CFF', '#10C971', '#FFB020', '#FF4D6D'];
 
@@ -54,7 +56,7 @@ function PostCard({ post, user, following, onToggleFollow, onUpdate, moodSticker
   const postStickers = post.stickers || [];
   const myReactions = post.myReactions || [];
   function reactSticker(id) {
-    if (!user) { toast('Sign in to react with stickers.', 'error'); return; }
+    if (!user) { toast('Sign in to react.', 'error'); return; }
     const mine = myReactions.includes(id);
     const nextStickers = postStickers.some((s) => s.id === id)
       ? postStickers.map((s) => s.id === id ? { ...s, count: Math.max(0, s.count + (mine ? -1 : 1)) } : s)
@@ -91,10 +93,8 @@ function PostCard({ post, user, following, onToggleFollow, onUpdate, moodSticker
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate text-[15px] font-bold text-ink">{post.author}</span>
-            {isMine && moodStickerId && <StickerBadge stickerId={moodStickerId} size={22} />}
-            {post.role && (
-              <span className="rounded-full px-2 py-0.5 text-[10px] font-bold text-white" style={{ background: post.color || '#7B61FF' }}>{post.role}</span>
-            )}
+            <VerifiedBadge />
+            {post.role && <RoleBadge>{post.role}</RoleBadge>}
           </div>
           <p className="mt-0.5 text-xs text-muted">{post.category} · {relativeTime(post.createdAt)}</p>
         </div>
@@ -141,9 +141,9 @@ function PostCard({ post, user, following, onToggleFollow, onUpdate, moodSticker
             <StickerBadge key={s.id} stickerId={s.id} count={s.count} active={myReactions.includes(s.id)} onReact={reactSticker} />
           ))}
           {user && (
-            <button type="button" onClick={() => setStickerPickerOpen(true)} aria-label="React with a sticker"
-              className="inline-flex items-center gap-1 rounded-full border-2 border-dashed border-line px-2.5 py-1.5 font-display text-[12px] font-medium text-muted transition-all hover:-translate-y-0.5 hover:border-accent hover:text-accent active:scale-95">
-              <Smile size={14} /> Sticker react
+            <button type="button" onClick={() => setStickerPickerOpen(true)} aria-label="Add a reaction"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1.5 text-[12px] font-semibold text-muted transition-colors hover:border-[#D0D7E2] hover:text-ink active:scale-[0.98]">
+              <Smile size={14} /> Reaction
             </button>
           )}
         </div>
@@ -158,9 +158,9 @@ function PostCard({ post, user, following, onToggleFollow, onUpdate, moodSticker
       />
 
       <div className="mt-3 flex items-center gap-1 border-t border-line pt-2.5">
-        <button type="button" onClick={() => patch({ likes: post.likes + (post.liked ? -1 : 1), liked: !post.liked })} aria-pressed={post.liked}
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${post.liked ? 'text-danger' : 'text-muted hover:bg-canvas hover:text-ink'}`}>
-          <Heart size={17} strokeWidth={1.9} fill={post.liked ? 'currentColor' : 'none'} />{formatCount(post.likes)}
+        <button type="button" onClick={() => patch({ likes: post.likes + (post.liked ? -1 : 1), liked: !post.liked })} aria-pressed={post.liked} aria-label="Upvote"
+          className={`upvote-pill inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold tabular-nums ${post.liked ? 'is-on border-accent bg-accent text-white' : 'border-line bg-surface text-muted hover:border-[#D0D7E2] hover:text-ink'}`}>
+          <span aria-hidden="true" className="text-[10px] leading-none">▲</span>{formatCount(post.likes)}
         </button>
         <button type="button" onClick={() => setShowComments((v) => !v)} aria-expanded={showComments}
           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-muted transition-colors hover:bg-canvas hover:text-ink">
@@ -248,7 +248,7 @@ export default function FeedPage() {
   const visible = useMemo(() => {
     let list = [...posts].sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
     if (filter === 'Following') list = list.filter((p) => p.authorId === 'me' || p.authorId === user?._id || following.includes(p.authorId));
-    else if (filter !== 'For You') list = list.filter((p) => p.category === filter);
+    else if (filter !== 'For You') list = list.filter((p) => (FILTER_CATEGORY[filter] || [filter]).includes(p.category));
     if (query) list = list.filter((p) => `${p.text} ${p.author} ${p.category}`.toLowerCase().includes(query));
     return list;
   }, [posts, filter, following, user, query]);
@@ -286,15 +286,16 @@ export default function FeedPage() {
   return (
     <div className="mx-auto w-full max-w-[680px] px-4 py-5 md:py-6">
       {/* Filter pills */}
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Feed filters">
-        {FILTERS.map((f) => (
-          <button key={f} type="button" role="tab" aria-selected={filter === f} onClick={() => setFilter(f)}
-            className={`min-h-9 shrink-0 rounded-full px-4 text-[13px] transition-all active:scale-[0.98] ${filter === f ? 'bg-accent font-bold text-white' : 'border border-line bg-surface font-semibold text-muted hover:text-ink'}`}>
-            {f}
-          </button>
-        ))}
-        <button type="button" onClick={openComposer} className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-accent px-4 text-[13px] font-bold text-white transition-all hover:bg-accent-hover active:scale-[0.98] md:hidden">
-          <Plus size={15} strokeWidth={2.4} />New Post
+      <div className="flex items-center gap-2">
+        <div className="segmented-track no-scrollbar max-w-full flex-1 overflow-x-auto" role="tablist" aria-label="Feed filters">
+          {FILTERS.map((f) => (
+            <button key={f} type="button" role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className="segmented-item min-h-9 shrink-0 px-3.5">
+              {f}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={openComposer} className="pro-primary inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[10px] bg-accent px-3.5 text-[13px] font-semibold text-white md:hidden">
+          <Plus size={15} strokeWidth={2.2} />New Post
         </button>
       </div>
 
@@ -332,8 +333,8 @@ export default function FeedPage() {
             <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13px] font-semibold text-muted hover:text-ink">
               <ImagePlus size={15} />Upload image
             </button>
-            <button type="button" onClick={() => setStickerPickerOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 border-dashed border-line bg-surface px-3.5 font-display text-[13px] font-medium text-muted transition-all hover:-translate-y-0.5 hover:border-accent hover:text-accent active:scale-95">
-              <Smile size={15} />Stickers ({postStickers.length}/3)
+            <button type="button" onClick={() => setStickerPickerOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13px] font-semibold text-muted transition-colors hover:border-[#D0D7E2] hover:text-ink active:scale-[0.98]">
+              <Smile size={15} />Reactions ({postStickers.length}/3)
             </button>
             {postStickers.map((id) => <StickerBadge key={id} stickerId={id} size={24} />)}
             <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={onFile} aria-label="Upload post image" />
@@ -345,7 +346,7 @@ export default function FeedPage() {
               </span>
             )}
             <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-muted">
-              <input type="checkbox" checked={withPoll} onChange={(e) => setWithPoll(e.target.checked)} className="h-4 w-4 accent-[#7357FF]" />
+              <input type="checkbox" checked={withPoll} onChange={(e) => setWithPoll(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
               Add a quick poll
             </label>
           </div>
@@ -369,11 +370,11 @@ export default function FeedPage() {
       <StickerPickerModal
         open={stickerPickerOpen}
         onClose={() => setStickerPickerOpen(false)}
-        title="Attach stickers to your post"
+        title="Attach reactions to your post"
         selected={postStickers}
         onToggle={togglePostSticker}
         max={3}
-        footerNote="Stickers show on your post — friends tap them to react."
+        footerNote="Reactions show on your post."
       />
     </div>
   );

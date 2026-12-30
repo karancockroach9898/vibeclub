@@ -5,7 +5,7 @@ import Avatar from './Avatar';
 import { Button } from './ui';
 
 export const COVER_STYLES = ['violet', 'ocean', 'sunset', 'forest'];
-const STICKERS = ['🚀', '✨', '🔥', '🎨', '💻', '🌱', '⚡', '🛠️', '🎯', '🌈', '🪐', '💡'];
+const BUILDER_ROLES = ['', 'Founder', 'AI Engineer', 'Product Designer', 'Open to Collab', 'Raising Pre-Seed'];
 
 export function ProfileCover({ user, className = '' }) {
   const photo = profileMediaUrl(user, 'cover');
@@ -56,9 +56,9 @@ export default function ProfileAppearance({ user, onChange, onBusyChange }) {
         </div>
       </div>
       <div>
-        <p className="mb-2 text-sm font-semibold text-ink">Profile sticker</p>
+        <p className="mb-2 text-sm font-semibold text-ink">Builder badge</p>
         <div className="flex flex-wrap gap-2">
-          {['', ...STICKERS].map((sticker) => <button key={sticker || 'none'} type="button" aria-label={sticker ? `Select ${sticker} sticker` : 'No sticker'} aria-pressed={(user.profileSticker || '') === sticker} onClick={() => onChange('profileSticker', sticker)} className={`sticker-option ${(user.profileSticker || '') === sticker ? 'selected' : ''}`}>{sticker || 'None'}</button>)}
+          {BUILDER_ROLES.map((role) => <button key={role || 'none'} type="button" aria-label={role ? `Select ${role} badge` : 'No badge'} aria-pressed={(user.profileSticker || '') === role} onClick={() => onChange('profileSticker', role)} className={`role-option ${(user.profileSticker || '') === role ? 'selected' : ''}`}>{role || 'None'}</button>)}
         </div>
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}

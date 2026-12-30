@@ -8,7 +8,8 @@ import { useToast } from '../components/Toast';
 import { Field, Select } from '../components/ui';
 import { DEFAULT_SOURCES, loadSourcePrefs, saveSourcePrefs } from '../lib/newsSources';
 import { ThemeStudioPanel } from '../components/ThemeStudio';
-import { StickerArt, StickerBadge, MOOD_STICKERS } from '../components/Stickers';
+import { StickerArt, MOOD_STICKERS } from '../components/Stickers';
+import { RoleBadge, VerifiedBadge } from '../components/BuilderBadges';
 import { apiFetch } from '../lib/api';
 import { loadLocal, saveLocal } from '../lib/localStore';
 
@@ -27,12 +28,12 @@ function Toggle({ checked, onChange, label }) {
 export default function SettingsPage() {
   const { user, logout, setUser } = useAuth();
   const toast = useToast();
-  const [mood, setMood] = useState(() => loadLocal('vibeclub_mood_sticker', null));
+  const [mood, setMood] = useState(() => loadLocal('vibeclub_builder_role', null));
   async function pickMood(sticker) {
     const id = sticker?.id || null;
     setMood(id);
-    saveLocal('vibeclub_mood_sticker', id);
-    const glyph = sticker ? sticker.mood.slice(0, 2) : '';
+    saveLocal('vibeclub_builder_role', sticker ? sticker.label : null);
+    const glyph = sticker ? sticker.label : '';
     if (user) {
       try {
         const data = await apiFetch('/api/users/me', { method: 'PATCH', body: { profileSticker: glyph } });
@@ -40,7 +41,7 @@ export default function SettingsPage() {
         else setUser((c) => ({ ...c, profileSticker: glyph }));
       } catch { /* local mood kept */ }
     }
-    toast(id ? `Mood set: ${sticker.mood}` : 'Mood sticker removed.', 'success');
+    toast(id ? `Builder badge set: ${sticker.label}` : 'Builder badge removed.', 'success');
   }
   const navigate = useNavigate();
   const [prefs, setPrefs] = useState(loadSourcePrefs);
@@ -96,36 +97,37 @@ export default function SettingsPage() {
         )}
       </div>
 
-      {/* Theme Studio + Mood sticker */}
-      <h2 className="mt-6 px-1 text-[13px] font-bold uppercase tracking-wider text-subtle">Theme Studio</h2>
+      {/* Theme Studio + Builder identity */}
+      <h2 className="mt-6 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">Executive Theme &amp; Accent</h2>
       <div className="settings-group mt-2 p-4">
         <ThemeStudioPanel />
       </div>
 
-      <h2 className="mt-6 px-1 text-[13px] font-bold uppercase tracking-wider text-subtle">Profile Mood Sticker</h2>
+      <h2 className="mt-6 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">Account &amp; Founder Profile</h2>
       <div className="settings-group mt-2 p-4">
         <div className="flex items-center gap-3">
-          <RowBadge icon={Smile} tone="settings-badge-coral" />
+          <RowBadge icon={Smile} tone="settings-badge-sky" />
           <div className="flex-1">
-            <p className="font-semibold text-ink">Your mood sticker</p>
+            <p className="font-semibold text-ink">Builder identity</p>
             <p className="text-xs text-muted">Shows next to your name in the sidebar, feed and rooms.</p>
           </div>
-          {mood && <StickerBadge stickerId={mood} size={26} />}
+          <VerifiedBadge />
+          {mood && <RoleBadge>{mood}</RoleBadge>}
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Mood sticker">
+        <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Builder badge">
           {MOOD_STICKERS.map((s) => (
-            <button key={s.id} type="button" role="radio" aria-checked={mood === s.id} onClick={() => pickMood(s)}
-              className={'flex flex-col items-center gap-1 rounded-2xl border-2 p-2 transition-all hover:-translate-y-0.5 active:scale-95 ' + (mood === s.id ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:border-accent/50')}>
+            <button key={s.id} type="button" role="radio" aria-checked={mood === s.label} onClick={() => pickMood(s)}
+              className={'flex flex-col items-center gap-1.5 rounded-xl border p-3 transition-colors active:scale-[0.98] ' + (mood === s.label ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:border-[#D0D7E2]')}>
               <StickerArt sticker={s} size={34} />
-              <span className="text-center font-display text-[10px] font-medium leading-tight text-ink">{s.label}</span>
+              <span className="text-center text-[11px] font-semibold leading-tight text-ink">{s.label}</span>
             </button>
           ))}
         </div>
-        {mood && <button type="button" onClick={() => pickMood(null)} className="mt-3 text-xs font-bold text-muted underline underline-offset-2 hover:text-danger">Remove mood sticker</button>}
+        {mood && <button type="button" onClick={() => pickMood(null)} className="mt-3 text-xs font-bold text-muted underline underline-offset-2 hover:text-danger">Remove builder badge</button>}
       </div>
 
       {/* News sources */}
-      <h2 className="mt-6 px-1 text-[13px] font-bold uppercase tracking-wider text-subtle">News & Digest</h2>
+      <h2 className="mt-6 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">News Feed Sources</h2>
       <div className="settings-group mt-2">
         <div className="settings-row !cursor-default">
           <RowBadge icon={Newspaper} tone="settings-badge-cyan" />
@@ -146,7 +148,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Devices */}
-      <h2 className="mt-6 px-1 text-[13px] font-bold uppercase tracking-wider text-subtle">Calls & Media</h2>
+      <h2 className="mt-6 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">Notifications &amp; Privacy · Calls &amp; Media</h2>
       <div className="settings-group mt-2 p-4">
         <div className="flex items-center gap-3">
           <RowBadge icon={MonitorSmartphone} tone="settings-badge-mint" />

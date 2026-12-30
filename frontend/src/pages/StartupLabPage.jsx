@@ -8,33 +8,13 @@ import { useToast } from '../components/Toast';
 import { apiFetch } from '../lib/api';
 import { Button, EmptyState, Field, Input, Modal, Select, Textarea } from '../components/ui';
 import { useLocalState, uid } from '../lib/localStore';
-import { StickerBadge } from '../components/Stickers';
 
-const CONFETTI_COLORS = ['#FF4D6D', '#FFB020', '#2D8CFF', '#10C971', '#7B61FF', '#FFC800'];
-function ConfettiBurst({ burstKey, stickerId = 'party' }) {
-  const pieces = useMemo(() => Array.from({ length: 28 }, (_, i) => ({
-    left: `${(i * 37 + 5) % 96}%`,
-    delay: `${((i * 13) % 40) / 100}s`,
-    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-    round: i % 3 === 0,
-  })), [burstKey]);
-  return (
-    <div key={burstKey} className="pointer-events-none fixed inset-x-0 top-0 z-[90] h-[46vh] overflow-visible" aria-hidden="true">
-      <div className="award-in absolute left-1/2 top-3 -translate-x-1/2">
-        <StickerBadge stickerId={stickerId} size={34} />
-      </div>
-      {pieces.map((p, i) => (
-        <span key={i} className="confetti-piece" style={{ left: p.left, background: p.color, animationDelay: p.delay, borderRadius: p.round ? '50%' : '3px' }} />
-      ))}
-    </div>
-  );
-}
 
 const TOOLS = [
-  { id: 'ideas', label: 'Idea Generator', desc: 'Skills + budget → structured ideas', icon: Lightbulb, tile: 'tool-tile-green' },
-  { id: 'guide', label: '0-to-1 Startup Guide', desc: 'The full roadmap, India + global', icon: Map, tile: 'tool-tile-purple' },
-  { id: 'mvp', label: 'MVP Tech & Cost Planner', desc: 'Simplest ₹0 stack for your idea', icon: Rocket, tile: 'tool-tile-blue' },
-  { id: 'pitch', label: 'Pitch & Roast Coach', desc: 'SWOT, competitors, 60-sec pitch', icon: Megaphone, tile: 'tool-tile-coral' },
+  { id: 'ideas', label: 'Idea Validator', desc: 'Skills + budget → structured ideas', icon: Lightbulb, tile: 'tool-tile-green' },
+  { id: 'guide', label: '0-to-1 Launch Roadmap', desc: 'Validation → MVP → Legal → First 100 → Revenue', icon: Map, tile: 'tool-tile-purple' },
+  { id: 'mvp', label: 'Tech & Cost Estimator', desc: 'Simplest ₹0 stack for your idea', icon: Rocket, tile: 'tool-tile-blue' },
+  { id: 'pitch', label: 'Pitch Deck & SWOT Analyzer', desc: 'SWOT, competitors, 60-sec pitch', icon: Megaphone, tile: 'tool-tile-coral' },
 ];
 
 const GUIDE = [
@@ -124,11 +104,7 @@ export default function StartupLabPage() {
   const [ideaModal, setIdeaModal] = useState(false);
   const [ideaForm, setIdeaForm] = useState({ title: '', problem: '', audience: '', revenue: '', difficulty: 'Medium', notes: '' });
   const [selectedIdea, setSelectedIdea] = useState(null);
-  const [award, setAward] = useState(null);
-  function celebrate(stickerId = 'party') {
-    setAward({ stickerId, key: Date.now() });
-    window.setTimeout(() => setAward(null), 2400);
-  }
+  function celebrate() {}
 
   // Idea generator inputs
   const [gen, setGen] = useState({ skills: '', interests: '', budget: '₹0–₹10k' });
@@ -179,7 +155,7 @@ export default function StartupLabPage() {
     const key = `${stageId}:${text}`;
     const willDone = !roadmap.done?.[key];
     setRoadmap((c) => ({ ...c, done: { ...(c.done || {}), [key]: willDone } }));
-    if (willDone) celebrate('nailed');
+    
   }
   function addCustomTask(e) {
     e.preventDefault();
@@ -201,8 +177,8 @@ export default function StartupLabPage() {
   }
   function saveIdea(idea) {
     setIdeas((c) => [{ id: uid(), ...idea, notes: idea.notes || '', createdAt: new Date().toISOString() }, ...c]);
-    toast('Saved to My Ideas.', 'success');
-    celebrate('gem');
+    toast('Saved to My Venture Board.', 'success');
+    celebrate();
     setTool('ideas');
     document.getElementById('my-ideas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -274,8 +250,7 @@ export default function StartupLabPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-5 md:py-6">
-      {award && <ConfettiBurst burstKey={award.key} stickerId={award.stickerId} />}
-      {/* Tools hub */}
+            {/* Tools hub */}
       <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5" aria-label="Startup tools">
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -346,7 +321,7 @@ export default function StartupLabPage() {
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       <Badge>{idea.difficulty}</Badge><Badge tone="bg-[#E6F9F0] text-[#0B7A4B]">{idea.budget}</Badge>
                     </div>
-                    <Button size="sm" className="mt-3" variant="secondary" leftIcon={<Bookmark size={14} />} onClick={() => saveIdea({ title: idea.title, problem: idea.problem, audience: idea.users, revenue: idea.revenue, difficulty: idea.difficulty })}>Save to My Ideas</Button>
+                    <Button size="sm" className="mt-3" variant="secondary" leftIcon={<Bookmark size={14} />} onClick={() => saveIdea({ title: idea.title, problem: idea.problem, audience: idea.users, revenue: idea.revenue, difficulty: idea.difficulty })}>Save to My Venture Board</Button>
                   </article>
                 ))}
               </div>
@@ -529,11 +504,11 @@ export default function StartupLabPage() {
         )}
       </div>
 
-      {/* My Saved Ideas */}
-      <section id="my-ideas" className="mt-6 scroll-mt-24" aria-label="My saved ideas">
+      {/* My Venture Board */}
+      <section id="my-ideas" className="mt-6 scroll-mt-24" aria-label="My Venture Board">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-extrabold tracking-tight text-ink">My Saved Ideas</h2>
+            <h2 className="text-lg font-semibold tracking-[-0.025em] text-ink">My Venture Board</h2>
             <p className="text-[13px] text-muted">{ideas.length ? `${ideas.length} idea${ideas.length === 1 ? '' : 's'} — run any co-pilot tool on them.` : 'Your personal idea board. Add one to get started.'}</p>
           </div>
           <Button size="sm" leftIcon={<Plus size={15} strokeWidth={2.2} />} onClick={() => setIdeaModal(true)}>Add Idea</Button>

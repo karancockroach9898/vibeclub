@@ -10,11 +10,10 @@ import JoinGroupModal from '../components/JoinGroupModal';
 import ReportModal from '../components/ReportModal';
 import { Button, EmptyState, Field, Input, Modal, Select, Skeleton, Textarea } from '../components/ui';
 import { useLocalState, uid } from '../lib/localStore';
-import { StickerBadge } from '../components/Stickers';
+import { StatusPill } from '../components/BuilderBadges';
 
-const ROOM_TRAY = ['ship', 'coffee', 'gem', 'fire'];
 
-const CATEGORIES = ['All', 'Tech & AI', 'Startups', 'Design', 'Indie Hackers'];
+const CATEGORIES = ['All', 'AI & Agents', 'SaaS & Indie', 'Design & UX', 'Growth & GTM'];
 const THEMES = [
   ['violet', 'Royal Violet', '#7B61FF'],
   ['ocean', 'Sky Blue', '#2D8CFF'],
@@ -22,10 +21,10 @@ const THEMES = [
   ['sunset', 'Coral Pink', '#FF4D6D'],
 ];
 const CATEGORY_VIBES = {
-  'Tech & AI': ['ai', 'tech', 'software', 'code', 'ml', 'data', 'saas'],
-  Startups: ['startup', 'founder', 'business', 'venture', 'marketing', 'growth'],
-  Design: ['design', 'ui', 'ux', 'figma', 'brand', 'product design'],
-  'Indie Hackers': ['indie', 'hacker', 'maker', 'solopreneur', 'build in public', 'nocode'],
+  'AI & Agents': ['ai', 'agent', 'tech', 'software', 'code', 'ml', 'data'],
+  'SaaS & Indie': ['saas', 'startup', 'founder', 'venture', 'indie', 'hacker', 'maker', 'nocode'],
+  'Design & UX': ['design', 'ui', 'ux', 'figma', 'brand', 'product design'],
+  'Growth & GTM': ['marketing', 'growth', 'gtm', 'sales', 'business', 'distribution'],
 };
 export function roomCategory(group) {
   const tag = String(group.vibeTag || group.category || '').toLowerCase();
@@ -33,17 +32,10 @@ export function roomCategory(group) {
   if (CATEGORIES.slice(1).some((c) => c.toLowerCase() === tag)) return CATEGORIES.find((c) => c.toLowerCase() === tag);
   const hay = `${tag} ${group.title || ''} ${group.description || ''}`.toLowerCase();
   for (const [cat, keys] of Object.entries(CATEGORY_VIBES)) if (keys.some((k) => hay.includes(k))) return cat;
-  return 'Indie Hackers';
+  return 'SaaS & Indie';
 }
 
 function RoomCard({ group, onlineUsers, isLocal, onJoin }) {
-  const [reactions, setReactions] = useLocalState(`vibeclub_room_stickers_${group._id || 'local'}`, {});
-  function reactSticker(id) {
-    setReactions((c) => {
-      const cur = c[id] || { count: 0, mine: false };
-      return { ...c, [id]: { count: Math.max(0, cur.count + (cur.mine ? -1 : 1)), mine: !cur.mine } };
-    });
-  }
   const memberCount = Number(group.memberCount) || (isLocal ? 1 : 0);
   const myStatus = group.myStatus;
   const cat = roomCategory(group);
@@ -75,10 +67,9 @@ function RoomCard({ group, onlineUsers, isLocal, onJoin }) {
         </div>
         <h3 className="mt-3 line-clamp-1 text-[16px] font-extrabold tracking-tight text-ink">{group.title}</h3>
         <p className="mt-1 line-clamp-2 min-h-10 text-sm leading-relaxed text-muted">{group.description}</p>
-        <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Room stickers">
-          {ROOM_TRAY.map((id) => (
-            <StickerBadge key={id} stickerId={id} count={reactions[id]?.count || 0} active={Boolean(reactions[id]?.mine)} onReact={reactSticker} size={24} />
-          ))}
+        <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Room status">
+          <StatusPill status={active ? 'Live Now' : (group.stage === 'MVP' ? 'MVP Stage' : 'Open Squad')} active={active} />
+          {group.stage && group.stage !== 'MVP' && <StatusPill status={group.stage === 'Idea' ? 'Idea Validation' : group.stage} />}
         </div>
         <div className="mt-4 flex items-center gap-2">
           {(group.memberPreviews || []).slice(0, 4).map((m) => <span key={m._id} className="-mr-2"><Avatar user={m} size="xs" showOnline /></span>)}
@@ -113,7 +104,7 @@ export default function RoomsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [localRooms, setLocalRooms] = useLocalState('vibeclub_rooms_local_v1', []);
   const [joinedLocal, setJoinedLocal] = useLocalState('vibeclub_rooms_joined_v1', []);
-  const [form, setForm] = useState({ title: '', description: '', category: 'Tech & AI', theme: 'violet', isOpen: true });
+  const [form, setForm] = useState({ title: '', description: '', category: 'AI & Agents', theme: 'violet', isOpen: true });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -181,7 +172,7 @@ export default function RoomsPage() {
         toast('Room created on this device. Sign in to sync it everywhere.', 'success');
       }
       setCreateOpen(false);
-      setForm({ title: '', description: '', category: 'Tech & AI', theme: 'violet', isOpen: true });
+      setForm({ title: '', description: '', category: 'AI & Agents', theme: 'violet', isOpen: true });
       setCategory('All');
     } catch (err) {
       setFormError(err.message || 'Could not create the room.');
@@ -281,7 +272,7 @@ export default function RoomsPage() {
               <span className="block text-sm font-bold text-ink">Open room</span>
               <span className="block text-xs text-muted">Anyone can discover and request to join. Turn off for a private room.</span>
             </span>
-            <input type="checkbox" checked={form.isOpen} onChange={(e) => setForm({ ...form, isOpen: e.target.checked })} className="h-5 w-5 shrink-0 accent-[#7357FF]" aria-label="Open room" />
+            <input type="checkbox" checked={form.isOpen} onChange={(e) => setForm({ ...form, isOpen: e.target.checked })} className="h-5 w-5 shrink-0 accent-[var(--accent)]" aria-label="Open room" />
           </label>
           {formError && <p role="alert" className="rounded-xl border border-danger/40 bg-danger-soft px-3 py-2.5 text-sm text-danger">{formError}</p>}
           {!user && (
